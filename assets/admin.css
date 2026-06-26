@@ -1,0 +1,424 @@
+/**
+ * ShieldGuard Security — admin UI
+ */
+
+.ariasesu-wrap {
+	max-width: 1180px;
+}
+
+.ariasesu-title {
+	font-size: 1.6rem;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+	margin-bottom: 0.5rem;
+}
+
+.ariasesu-subnav {
+	margin: 0 0 1.25rem;
+	padding: 0;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 8px;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+	overflow-x: auto;
+}
+
+.ariasesu-subnav ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0;
+	margin: 0;
+	padding: 0.35rem;
+	list-style: none;
+}
+
+.ariasesu-subnav li {
+	margin: 0;
+}
+
+.ariasesu-subnav-link {
+	display: inline-block;
+	padding: 0.5rem 0.85rem;
+	margin: 0.15rem;
+	border-radius: 6px;
+	text-decoration: none;
+	color: #1d2327;
+	font-size: 13px;
+	font-weight: 500;
+	transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ariasesu-subnav-link:hover,
+.ariasesu-subnav-link:focus {
+	background: #f0f0f1;
+	color: #2271b1;
+	outline: none;
+	box-shadow: none;
+}
+
+.ariasesu-subnav-link.is-active {
+	background: linear-gradient(135deg, #2271b1 0%, #135e96 100%);
+	color: #fff;
+}
+
+.ariasesu-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+	gap: 1rem;
+	margin-top: 1rem;
+}
+
+.ariasesu-card {
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 10px;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+	margin-bottom: 1rem;
+	overflow: hidden;
+}
+
+.ariasesu-card-head {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0.85rem 1.1rem;
+	background: linear-gradient(180deg, #f6f7f7 0%, #fff 100%);
+	border-bottom: 1px solid #dcdcde;
+}
+
+.ariasesu-card-head .dashicons {
+	color: #2271b1;
+	font-size: 22px;
+	width: 22px;
+	height: 22px;
+}
+
+.ariasesu-card-head h2 {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.ariasesu-card-body {
+	padding: 1rem 1.1rem 1.15rem;
+}
+
+.ariasesu-card-body .form-table th {
+	width: 200px;
+	padding-top: 12px;
+	vertical-align: top;
+}
+
+.ariasesu-card-body .description {
+	color: #646970;
+	margin-top: 0.35rem;
+}
+
+.ariasesu-badge {
+	display: inline-block;
+	padding: 0.2rem 0.55rem;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.ariasesu-badge--ok {
+	background: #d5f5e3;
+	color: #1e4620;
+}
+
+.ariasesu-badge--warn {
+	background: #fcf0e3;
+	color: #8a4b00;
+}
+
+.ariasesu-badge--neutral {
+	background: #f0f0f1;
+	color: #50575e;
+}
+
+.ariasesu-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+	margin-top: 0.75rem;
+}
+
+.ariasesu-hero {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 1rem 1.25rem;
+	margin-bottom: 1rem;
+	background: linear-gradient(120deg, #1d2327 0%, #2c3338 45%, #2271b1 160%);
+	border-radius: 10px;
+	color: #fff;
+}
+
+.ariasesu-hero h2 {
+	margin: 0 0 0.25rem;
+	font-size: 1.15rem;
+	color: #fff;
+}
+
+.ariasesu-hero p {
+	margin: 0;
+	opacity: 0.9;
+	font-size: 13px;
+}
+
+.ariasesu-hero .button-primary {
+	background: #fff;
+	border-color: #fff;
+	color: #1d2327;
+	text-shadow: none;
+}
+
+.ariasesu-hero .button-primary:hover {
+	background: #f0f0f1;
+	border-color: #f0f0f1;
+	color: #000;
+}
+
+@media (prefers-color-scheme: dark) {
+	.ariasesu-subnav,
+	.ariasesu-card {
+		border-color: #3c434a;
+	}
+}
+
+/* Security Score */
+.ariasesu-score-container {
+	display: flex;
+	align-items: center;
+	gap: 1.5rem;
+}
+.ariasesu-score-circle {
+	width: 80px;
+	height: 80px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 24px;
+	font-weight: bold;
+	color: #fff;
+	box-shadow: inset 0 0 0 6px rgba(255, 255, 255, 0.2);
+}
+.ariasesu-grade-a { background: #46b450; }
+.ariasesu-grade-b { background: #ffba00; }
+.ariasesu-grade-c { background: #f56e28; }
+.ariasesu-grade-d, .ariasesu-grade-f { background: #d63638; }
+
+.ariasesu-score-details h3 {
+	margin: 0 0 0.5rem;
+	font-size: 16px;
+}
+.ariasesu-score-recs {
+	margin: 0;
+	padding-left: 1.2rem;
+	font-size: 13px;
+	color: #50575e;
+}
+.ariasesu-score-recs li {
+	margin-bottom: 0.25rem;
+}
+
+/* Wizard */
+.ariasesu-wizard-wrap {
+	max-width: 700px;
+	margin: 40px auto;
+	background: #fff;
+	box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+	border-radius: 12px;
+	overflow: hidden;
+}
+.ariasesu-wizard-header {
+	background: linear-gradient(135deg, #1d2327 0%, #2271b1 100%);
+	color: #fff;
+	padding: 30px;
+	text-align: center;
+}
+.ariasesu-wizard-header h1 {
+	color: #fff;
+	margin: 0 0 10px;
+	font-size: 24px;
+}
+.ariasesu-wizard-steps {
+	padding: 30px;
+}
+.ariasesu-wizard-step {
+	display: none;
+}
+.ariasesu-wizard-step.is-active {
+	display: block;
+	animation: ariasesuFadeIn 0.3s ease;
+}
+@keyframes ariasesuFadeIn {
+	from { opacity: 0; transform: translateY(10px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+.ariasesu-wizard-levels {
+	display: flex;
+	flex-direction: column;
+	gap: 15px;
+	margin: 20px 0;
+}
+.ariasesu-level-card {
+	display: flex;
+	flex-direction: column;
+	padding: 15px;
+	border: 2px solid #ddd;
+	border-radius: 8px;
+	cursor: pointer;
+	transition: border-color 0.2s;
+}
+.ariasesu-level-card:hover {
+	border-color: #2271b1;
+}
+.ariasesu-level-card input {
+	display: none;
+}
+.ariasesu-level-card input:checked + strong {
+	color: #2271b1;
+}
+.ariasesu-level-card:has(input:checked) {
+	border-color: #2271b1;
+	background: #f0f8ff;
+}
+.ariasesu-level-card strong {
+	font-size: 16px;
+	margin-bottom: 5px;
+}
+.ariasesu-level-card p {
+	margin: 0;
+	color: #666;
+}
+.ariasesu-wizard-actions {
+	margin-top: 30px;
+	text-align: left;
+}
+.ariasesu-wizard-loader {
+	border: 4px solid #f3f3f3;
+	border-top: 4px solid #2271b1;
+	border-radius: 50%;
+	width: 40px;
+	height: 40px;
+	animation: ariasesuSpin 1s linear infinite;
+	margin: 20px auto;
+}
+@keyframes ariasesuSpin {
+	0% { transform: rotate(0deg); }
+	100% { transform: rotate(360deg); }
+}
+
+/* Submenu dashicon alignment */
+.ariasesu-submenu-icon {
+	font-size: 16px;
+	line-height: 1;
+	vertical-align: middle;
+	margin-inline-end: 6px;
+	margin-top: -2px;
+}
+
+/* Dashboard widget */
+.ariasesu-dw-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 15px;
+}
+.ariasesu-dw-score {
+	font-size: 24px;
+	font-weight: bold;
+}
+.ariasesu-dw-score--a { color: #46b450; }
+.ariasesu-dw-score--b { color: #ffba00; }
+.ariasesu-dw-score--c { color: #f56e28; }
+.ariasesu-dw-score--d,
+.ariasesu-dw-score--f { color: #d63638; }
+.ariasesu-dw-score--default { color: #50575e; }
+.ariasesu-dw-status-col { text-align: left; }
+.ariasesu-dw-list {
+	margin-bottom: 15px;
+	border-top: 1px solid #eee;
+	padding-top: 10px;
+}
+.ariasesu-dw-list .dashicons {
+	color: #2271b1;
+	vertical-align: text-bottom;
+}
+.ariasesu-dw-rec {
+	background: #f9f9f9;
+	padding: 10px;
+	border-right: 3px solid #ffba00;
+	margin-bottom: 15px;
+}
+.ariasesu-dw-rec strong {
+	display: block;
+	margin-bottom: 5px;
+}
+.ariasesu-dw-footer {
+	border-top: 1px solid #eee;
+	padding-top: 10px;
+}
+
+/* Admin bar warning */
+.ariasesu-adminbar-warn {
+	color: #d63638;
+}
+
+/* Cached report pre */
+.ariasesu-report-pre {
+	max-height: 200px;
+	overflow: auto;
+	background: #f6f7f7;
+	padding: 8px;
+	font-size: 11px;
+}
+
+/* Live traffic */
+.ariasesu-traffic-chart-wrap {
+	margin-top: 20px;
+	display: flex;
+	gap: 20px;
+}
+.ariasesu-chart-box {
+	flex: 1;
+	background: #f9f9f9;
+	border: 1px solid #ddd;
+	border-radius: 8px;
+	padding: 15px;
+	text-align: center;
+}
+.ariasesu-traffic-stats {
+	display: flex;
+	justify-content: space-around;
+	margin-top: 15px;
+}
+.ariasesu-traffic-stats .stat-box strong {
+	display: block;
+	font-size: 24px;
+}
+.ariasesu-traffic-stats .stat-box strong.ariasesu-stat--2xx { color: #46b450; }
+.ariasesu-traffic-stats .stat-box strong.ariasesu-stat--3xx { color: #ffba00; }
+.ariasesu-traffic-stats .stat-box strong.ariasesu-stat--4xx { color: #f56e28; }
+.ariasesu-traffic-stats .stat-box strong.ariasesu-stat--5xx { color: #d63638; }
+.ariasesu-traffic-table-wrap { margin-top: 20px; }
+.ariasesu-traffic-table .col-time { width: 120px; }
+.ariasesu-traffic-table .col-ip { width: 120px; }
+.ariasesu-traffic-table .col-status { width: 80px; }
+.ariasesu-traffic-ua { color: #666; }
+.ariasesu-traffic-status { font-weight: bold; }
+.ariasesu-traffic-status--ok { color: #1e4620; }
+.ariasesu-traffic-status--warn { color: #8a4b00; }
+.ariasesu-traffic-status--danger { color: #d63638; }
+
+/* Misc admin */
+.ariasesu-cron-list { margin: 0; }
+.ariasesu-docs-list { line-height: 1.7; }
+

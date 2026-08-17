@@ -311,6 +311,14 @@ final class Options
             'login_intel_fail' => self::getLoginIntelFailMode(),
             'xmlrpc_disabled' => self::xmlrpcDisabled(),
             'device_fingerprint' => self::deviceFingerprintEnabled(),
+            'local_waf' => self::localWafEnabled(),
+            'geo_mode' => self::getGeoMode(),
+            'hardening_file_editor' => self::hardeningFileEditorEnabled(),
+            'hardening_user_enum' => self::hardeningUserEnumEnabled(),
+            'hardening_rest_lock' => self::hardeningRestLockEnabled(),
+            'hsts' => self::hstsEnabled(),
+            'checksum' => self::checksumEnabled(),
+            'audit_log' => self::auditLogEnabled(),
         ];
     }
 
@@ -457,5 +465,443 @@ final class Options
     public static function setLiveTrafficEnabled(bool $on): void
     {
         update_option('ariasesu_live_traffic_enabled', $on, false);
+    }
+
+    public static function localWafEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_local_waf_enabled', true);
+    }
+
+    public static function setLocalWafEnabled(bool $on): void
+    {
+        update_option('ariasesu_local_waf_enabled', $on, false);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function getIpAllowlist(): array
+    {
+        return self::stringListOption('ariasesu_ip_allowlist');
+    }
+
+    /**
+     * @param list<string> $list
+     */
+    public static function setIpAllowlist(array $list): void
+    {
+        update_option('ariasesu_ip_allowlist', array_values($list), false);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function getIpBlocklist(): array
+    {
+        return self::stringListOption('ariasesu_ip_blocklist');
+    }
+
+    /**
+     * @param list<string> $list
+     */
+    public static function setIpBlocklist(array $list): void
+    {
+        update_option('ariasesu_ip_blocklist', array_values($list), false);
+    }
+
+    /**
+     * @return list<array<string, string>>
+     */
+    public static function getCustomWafRules(): array
+    {
+        $raw = get_option('ariasesu_custom_waf_rules', []);
+
+        return is_array($raw) ? $raw : [];
+    }
+
+    /**
+     * @param list<array<string, string>> $rules
+     */
+    public static function setCustomWafRules(array $rules): void
+    {
+        update_option('ariasesu_custom_waf_rules', $rules, false);
+    }
+
+    public static function wafChallengeEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_waf_challenge_enabled', true);
+    }
+
+    public static function setWafChallengeEnabled(bool $on): void
+    {
+        update_option('ariasesu_waf_challenge_enabled', $on, false);
+    }
+
+    public static function getGeoMode(): string
+    {
+        if (self::geoBlockingEnabled() && get_option('ariasesu_geo_mode', '') === '') {
+            return 'block';
+        }
+        $mode = (string) get_option('ariasesu_geo_mode', 'off');
+
+        return in_array($mode, ['off', 'block', 'allow'], true) ? $mode : 'off';
+    }
+
+    public static function setGeoMode(string $mode): void
+    {
+        $mode = in_array($mode, ['off', 'block', 'allow'], true) ? $mode : 'off';
+        update_option('ariasesu_geo_mode', $mode, false);
+        self::setGeoBlockingEnabled($mode !== 'off');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function getGeoCountries(): array
+    {
+        $raw = get_option('ariasesu_geo_countries', get_option('ariasesu_geo_blocked_countries', []));
+        if (! is_array($raw)) {
+            return [];
+        }
+        $out = [];
+        foreach ($raw as $code) {
+            $code = strtoupper(sanitize_text_field((string) $code));
+            if (preg_match('/^[A-Z]{2}$/', $code)) {
+                $out[] = $code;
+            }
+        }
+
+        return array_values(array_unique($out));
+    }
+
+    /**
+     * @param list<string> $codes
+     */
+    public static function setGeoCountries(array $codes): void
+    {
+        $clean = [];
+        foreach ($codes as $code) {
+            $code = strtoupper(sanitize_text_field((string) $code));
+            if (preg_match('/^[A-Z]{2}$/', $code)) {
+                $clean[] = $code;
+            }
+        }
+        $clean = array_values(array_unique($clean));
+        update_option('ariasesu_geo_countries', $clean, false);
+        update_option('ariasesu_geo_blocked_countries', $clean, false);
+    }
+
+    public static function hardeningFileEditorEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_hardening_file_editor', false);
+    }
+
+    public static function setHardeningFileEditorEnabled(bool $on): void
+    {
+        update_option('ariasesu_hardening_file_editor', $on, false);
+    }
+
+    public static function hardeningUserEnumEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_hardening_user_enum', false);
+    }
+
+    public static function setHardeningUserEnumEnabled(bool $on): void
+    {
+        update_option('ariasesu_hardening_user_enum', $on, false);
+    }
+
+    public static function hardeningRestLockEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_hardening_rest_lock', false);
+    }
+
+    public static function setHardeningRestLockEnabled(bool $on): void
+    {
+        update_option('ariasesu_hardening_rest_lock', $on, false);
+    }
+
+    public static function hardeningAppPasswordsDisabled(): bool
+    {
+        return (bool) get_option('ariasesu_hardening_app_passwords', false);
+    }
+
+    public static function setHardeningAppPasswordsDisabled(bool $on): void
+    {
+        update_option('ariasesu_hardening_app_passwords', $on, false);
+    }
+
+    public static function hardeningForceSslEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_hardening_force_ssl', false);
+    }
+
+    public static function setHardeningForceSslEnabled(bool $on): void
+    {
+        update_option('ariasesu_hardening_force_ssl', $on, false);
+    }
+
+    public static function hardeningSecureCookiesEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_hardening_secure_cookies', false);
+    }
+
+    public static function setHardeningSecureCookiesEnabled(bool $on): void
+    {
+        update_option('ariasesu_hardening_secure_cookies', $on, false);
+    }
+
+    public static function getXmlrpcMode(): string
+    {
+        $mode = (string) get_option('ariasesu_xmlrpc_mode', '');
+        if ($mode === '' && self::xmlrpcDisabled()) {
+            return 'disabled';
+        }
+
+        return in_array($mode, ['off', 'disabled', 'pingback'], true) ? $mode : 'off';
+    }
+
+    public static function setXmlrpcMode(string $mode): void
+    {
+        $mode = in_array($mode, ['off', 'disabled', 'pingback'], true) ? $mode : 'off';
+        update_option('ariasesu_xmlrpc_mode', $mode, false);
+        self::setXmlrpcDisabled($mode === 'disabled');
+    }
+
+    public static function passwordPolicyEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_password_policy', false);
+    }
+
+    public static function setPasswordPolicyEnabled(bool $on): void
+    {
+        update_option('ariasesu_password_policy', $on, false);
+    }
+
+    public static function getPasswordMinLength(): int
+    {
+        return max(8, min(128, (int) get_option('ariasesu_password_min_length', 10)));
+    }
+
+    public static function setPasswordMinLength(int $len): void
+    {
+        update_option('ariasesu_password_min_length', max(8, min(128, $len)), false);
+    }
+
+    public static function hibpEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_hibp_enabled', false);
+    }
+
+    public static function setHibpEnabled(bool $on): void
+    {
+        update_option('ariasesu_hibp_enabled', $on, false);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function getTotpForceRoles(): array
+    {
+        $raw = get_option('ariasesu_totp_force_roles', []);
+
+        return is_array($raw) ? array_values(array_map('strval', $raw)) : [];
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    public static function setTotpForceRoles(array $roles): void
+    {
+        update_option('ariasesu_totp_force_roles', array_values($roles), false);
+    }
+
+    public static function loginAlertsEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_login_alerts', true);
+    }
+
+    public static function setLoginAlertsEnabled(bool $on): void
+    {
+        update_option('ariasesu_login_alerts', $on, false);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function getAdminIpAllowlist(): array
+    {
+        return self::stringListOption('ariasesu_admin_ip_allowlist');
+    }
+
+    /**
+     * @param list<string> $list
+     */
+    public static function setAdminIpAllowlist(array $list): void
+    {
+        update_option('ariasesu_admin_ip_allowlist', array_values($list), false);
+    }
+
+    public static function auditLogEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_audit_log', true);
+    }
+
+    public static function setAuditLogEnabled(bool $on): void
+    {
+        update_option('ariasesu_audit_log', $on, false);
+    }
+
+    public static function emailDigestEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_email_digest', false);
+    }
+
+    public static function setEmailDigestEnabled(bool $on): void
+    {
+        update_option('ariasesu_email_digest', $on, false);
+    }
+
+    public static function autoQuarantineEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_auto_quarantine', false);
+    }
+
+    public static function setAutoQuarantineEnabled(bool $on): void
+    {
+        update_option('ariasesu_auto_quarantine', $on, false);
+    }
+
+    public static function checksumEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_checksum_enabled', false);
+    }
+
+    public static function setChecksumEnabled(bool $on): void
+    {
+        update_option('ariasesu_checksum_enabled', $on, false);
+    }
+
+    public static function hstsEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_hsts_enabled', false);
+    }
+
+    public static function setHstsEnabled(bool $on): void
+    {
+        update_option('ariasesu_hsts_enabled', $on, false);
+    }
+
+    public static function getHstsMaxAge(): int
+    {
+        return max(300, min(63072000, (int) get_option('ariasesu_hsts_max_age', 15552000)));
+    }
+
+    public static function setHstsMaxAge(int $age): void
+    {
+        update_option('ariasesu_hsts_max_age', max(300, min(63072000, $age)), false);
+    }
+
+    public static function getReferrerPolicy(): string
+    {
+        $v = get_option('ariasesu_referrer_policy', 'strict-origin-when-cross-origin');
+
+        return is_string($v) ? $v : 'strict-origin-when-cross-origin';
+    }
+
+    public static function setReferrerPolicy(string $value): void
+    {
+        update_option('ariasesu_referrer_policy', $value, false);
+    }
+
+    public static function getPermissionsPolicy(): string
+    {
+        $v = get_option('ariasesu_permissions_policy', '');
+
+        return is_string($v) ? $v : '';
+    }
+
+    public static function setPermissionsPolicy(string $value): void
+    {
+        update_option('ariasesu_permissions_policy', $value, false);
+    }
+
+    public static function getHideLoginSlug(): string
+    {
+        $slug = get_option('ariasesu_hide_login_slug', 'wps-login');
+
+        return is_string($slug) && $slug !== '' ? sanitize_title($slug) : 'wps-login';
+    }
+
+    public static function setHideLoginSlug(string $slug): void
+    {
+        $slug = sanitize_title($slug);
+        update_option('ariasesu_hide_login_slug', $slug !== '' ? $slug : 'wps-login', false);
+    }
+
+    public static function endpointRateLimitEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_endpoint_rate_limit', true);
+    }
+
+    public static function setEndpointRateLimitEnabled(bool $on): void
+    {
+        update_option('ariasesu_endpoint_rate_limit', $on, false);
+    }
+
+    public static function wooProtectionEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_woo_protection', true);
+    }
+
+    public static function setWooProtectionEnabled(bool $on): void
+    {
+        update_option('ariasesu_woo_protection', $on, false);
+    }
+
+    public static function virtualPatchEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_virtual_patch', false);
+    }
+
+    public static function setVirtualPatchEnabled(bool $on): void
+    {
+        update_option('ariasesu_virtual_patch', $on, false);
+    }
+
+    /**
+     * @return list<array<string, string>>
+     */
+    public static function getVirtualPatches(): array
+    {
+        $raw = get_option('ariasesu_virtual_patches', []);
+
+        return is_array($raw) ? $raw : [];
+    }
+
+    /**
+     * @param list<array<string, string>> $rules
+     */
+    public static function setVirtualPatches(array $rules): void
+    {
+        update_option('ariasesu_virtual_patches', $rules, false);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function stringListOption(string $key): array
+    {
+        $raw = get_option($key, []);
+        if (is_string($raw)) {
+            $raw = preg_split('/\r\n|\r|\n/', $raw) ?: [];
+        }
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map('strval', $raw), static function (string $v): bool {
+            return $v !== '';
+        }));
     }
 }

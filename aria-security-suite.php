@@ -3,11 +3,12 @@
 /**
  * Plugin Name:       Aria Security Suite
  * Plugin URI:        https://ariacoder.ir/aria-security-suite-wordpress/
- * Description:       Enterprise security client: API-signed requests, WAF offload, IDS, integrity, remote logging.
- * Version: 1.2.5
+ * Description:       Standalone WordPress security: local WAF, TOTP 2FA, malware scanner, hardening, and optional Enterprise API.
+ * Version: 1.3.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
- * Author:            Alireza Aminzadeh, syeedalireza
+ * Author:            Alireza Aminzadeh
+ * Author URI:        https://github.com/alireza-aminzadeh
  * License:           GPL-2.0-or-later
  * Text Domain:       aria-security-suite
  */
@@ -18,7 +19,7 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
-define('ARIASECU_VERSION', '1.2.5');
+define('ARIASECU_VERSION', '1.3.0');
 define('ARIASECU_PLUGIN_FILE', __FILE__);
 define('ARIASECU_PLUGIN_DIR', plugin_dir_path(__FILE__));
 
@@ -53,6 +54,12 @@ add_filter('cron_schedules', static function (array $schedules): array {
         $schedules['ariasesu_15min'] = [
             'interval' => 15 * MINUTE_IN_SECONDS,
             'display' => __('Every 15 minutes (Aria Security Suite)', 'aria-security-suite'),
+        ];
+    }
+    if (! isset($schedules['weekly'])) {
+        $schedules['weekly'] = [
+            'interval' => WEEK_IN_SECONDS,
+            'display' => __('Once Weekly', 'aria-security-suite'),
         ];
     }
 

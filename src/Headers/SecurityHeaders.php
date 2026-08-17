@@ -11,7 +11,7 @@ if (! defined('ABSPATH')) {
 use AriaSecuritySuite\Settings\Options;
 
 /**
- * CSP and XSS-related HTTP headers (front-end).
+ * CSP and related HTTP headers (front-end).
  */
 final class SecurityHeaders
 {
@@ -36,5 +36,17 @@ final class SecurityHeaders
         if ($csp !== '') {
             header('Content-Security-Policy: ' . $csp, false);
         }
+        if (Options::hstsEnabled() && is_ssl()) {
+            header('Strict-Transport-Security: max-age=' . Options::getHstsMaxAge() . '; includeSubDomains', true);
+        }
+        $referrer = Options::getReferrerPolicy();
+        if ($referrer !== '' && strcasecmp($referrer, 'off') !== 0) {
+            header('Referrer-Policy: ' . $referrer, true);
+        }
+        $permissions = Options::getPermissionsPolicy();
+        if ($permissions !== '') {
+            header('Permissions-Policy: ' . $permissions, true);
+        }
+        header('Cross-Origin-Opener-Policy: same-origin-allow-popups', false);
     }
 }

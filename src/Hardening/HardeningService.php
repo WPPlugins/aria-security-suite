@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AriaSecuritySuite\Hardening;
+
+if (! defined('ABSPATH')) {
+    exit;
+}
+
+use AriaSecuritySuite\Settings\Options;
+
+/**
+ * WordPress hardening switches that work without the Enterprise API.
+ */
+final class HardeningService
+{
+    public static function bootEarly(): void
+    {
+        if (Options::hardeningFileEditorEnabled() && ! defined('DISALLOW_FILE_EDIT')) {
+            define('DISALLOW_FILE_EDIT', true);
+        }
+        if (Options::hardeningForceSslEnabled() && ! defined('FORCE_SSL_ADMIN')) {
+            define('FORCE_SSL_ADMIN', true);
+        }
+    }
+
+    public static function register(): void
+    {
+        if (Options::hardeningUserEnumEnabled()) {
+            add_action('template_redirect', [self::class, 'blockAuthorArchives']);
+            add_filter('redirect_canonical', [self::class, 'blockAuthorQuery'], 10, 2);
+            add_filter('rest_endpoints', [self::class, 'lockUsersRest']);
+            add_filter('oembed_response_data', [self::class, 'stripOembedAuthor'], 10, 1);
+        }
+        if (Options::hardeningRestLockEnabled()) {
+            add_filter('rest_authentication_errors', [self::class, 'restrictAnonymousRest']);
+        }
+        if (Options::hardeningAppPasswordsDisabled()) {
+            add_filter('wp_is_application_passwords_available', '__return_false');
+        }
+        if (Options::hardeningSecureCookiesEnabled()) {
+            add_filter('secure_auth_cookie', '__return_true');
+            add_filter('secure_logged_in_cookie', '__return_true');
+        }
+        add_filter('the_generator', '__return_empty_string');
+        add_action('init', [self::class, 'removeExtraHead'], 20);
+    }
+
+    public static function removeExtraHead(): void
+    {
+        remove_action('wp_head', 'wp_generator');
+        if (Options::hardeningUserEnumEnabled()) {
+            remove_action('wp_head', 'wlwmanifest_link');
+            remove_action('wp_head', 'rsd_link');
+        }
+    }
+
+    public static function blockAuthorArchives(): void
+    {
+        if (is_author()) {
+            wp_safe_redirect(home_url('/'), 301);
+            exit;
+        }
+    }
+
+    /**
+     * @param string|false $redirect
+     * @return string|false
+     */
+    public static function blockAuthorQuery($redirect, string $requested)
+    {
+        unset($requested);
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        if (isset($_GET['author']) && ! is_admin()) {
+            return false;
+        }
+
+        return $redirect;
+    }
+
+    /**
+     * @param array<string, mixed> $endpoints
+     * @return array<string, mixed>
+     */
+    public static function lockUsersRest(array $endpoints): array
+    {
+        if (is_user_logged_in() && current_user_can('list_users')) {
+            return $endpoints;
+        }
+        foreach ($endpoints as $route => $_data) {
+            if (strpos((string) $route, '/wp/v2/users') === 0) {
+                unset($endpoints[$route]);
+            }
+        }
+
+        return $endpoints;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public static function stripOembedAuthor(array $data): array
+    {
+        unset($data['author_name'], $data['author_url']);
+
+        return $data;
+    }
+
+    /**
+     * @param \WP_Error|null|true $result
+     * @return \WP_Error|null|true
+     */
+    public static function restrictAnonymousRest($result)
+    {
+        if ($result !== true && is_wp_error($result)) {
+            return $result;
+        }
+        if (is_user_logged_in()) {
+            return $result;
+        }
+        $route = '';
+        if (isset($GLOBALS['wp']) && $GLOBALS['wp'] instanceof \WP && ! empty($GLOBALS['wp']->query_vars['rest_route'])) {
+            $route = (string) $GLOBALS['wp']->query_vars['rest_route'];
+        }
+        if ($route === '' && isset($_SERVER['REQUEST_URI'])) {
+            $uri = sanitize_text_field((string) wp_unslash($_SERVER['REQUEST_URI']));
+            $prefix = '/' . rest_get_url_prefix() . '/';
+            $pos = strpos($uri, $prefix);
+            if ($pos !== false) {
+                $route = substr($uri, $pos + strlen($prefix) - 1);
+            }
+        }
+        $allowed = apply_filters('ariasesu_anonymous_rest_prefixes', [
+            '/oembed/',
+            '/contact-form-7/',
+            '/wpforms/',
+            '/elementor/',
+            '/wc/',
+            '/wc-auth/',
+            '/wc-store/',
+        ]);
+        foreach ($allowed as $prefix) {
+            if ($prefix !== '' && strpos($route, (string) $prefix) !== false) {
+                return $result;
+            }
+        }
+
+        return new \WP_Error(
+            'ariasesu_rest_locked',
+            __('REST API is restricted for anonymous users.', 'aria-security-suite'),
+            ['status' => 401]
+        );
+    }
+}

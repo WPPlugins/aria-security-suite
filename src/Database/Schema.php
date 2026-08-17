@@ -13,6 +13,16 @@ if (! defined('ABSPATH')) {
  */
 final class Schema
 {
+    public static function maybeUpgrade(): void
+    {
+        $current = (int) get_option('ariasesu_schema_version', 0);
+        if ($current >= 130) {
+            return;
+        }
+        self::createTables();
+        update_option('ariasesu_schema_version', 130, false);
+    }
+
     public static function createTables(): void
     {
         global $wpdb;

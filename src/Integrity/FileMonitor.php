@@ -24,7 +24,13 @@ final class FileMonitor
         $paths = [
             ABSPATH . 'wp-load.php',
             ABSPATH . 'index.php',
+            ABSPATH . 'wp-settings.php',
+            ABSPATH . 'wp-blog-header.php',
+            ABSPATH . 'xmlrpc.php',
         ];
+        if (is_readable(ABSPATH . 'wp-config.php')) {
+            $paths[] = ABSPATH . 'wp-config.php';
+        }
         foreach ($paths as $path) {
             if (! is_readable($path)) {
                 continue;
@@ -65,7 +71,7 @@ final class FileMonitor
                 ['%s', '%s', '%d', '%s', '%s']
             );
 
-            if ($changed && Options::sandboxAllowed() && Options::isConfigured()) {
+            if ($changed && Options::sandboxAllowed() && Options::isConfigured() && basename($norm) !== 'wp-config.php') {
                 self::maybeSubmitSandbox($norm, $sha, $path);
             }
         }

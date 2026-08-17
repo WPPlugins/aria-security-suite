@@ -98,7 +98,9 @@ final class FormProtection
 
     private static function logSpamAttempt(): void
     {
-        $ip = ClientIp::get();
-        // Log this attempt to our RemoteLogger or BehavioralAnalysis
+        \AriaSecuritySuite\Logging\RemoteLogger::log('honeypot', 'notice', 'Form honeypot triggered', [
+            'source' => 'core',
+            'ip' => ClientIp::get(),
+        ]);
     }
 }

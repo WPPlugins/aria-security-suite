@@ -19,7 +19,11 @@ use AriaSecuritySuite\Auth\TwoFactor;
 use AriaSecuritySuite\Auth\HideLogin;
 use AriaSecuritySuite\Auth\PasswordlessLogin;
 use AriaSecuritySuite\Auth\SessionManager;
+use AriaSecuritySuite\Auth\LoginAlerts;
+use AriaSecuritySuite\Auth\PasswordPolicy;
 use AriaSecuritySuite\Behavior\BehavioralAnalysis;
+use AriaSecuritySuite\Cli\Commands;
+use AriaSecuritySuite\Commerce\WooProtection;
 use AriaSecuritySuite\Database\Schema;
 use AriaSecuritySuite\Database\TablePrefixAdvisor;
 use AriaSecuritySuite\Firewall\UserAgentFilter;
@@ -27,22 +31,29 @@ use AriaSecuritySuite\Firewall\WafService;
 use AriaSecuritySuite\Firewall\PhpExecutionBlocker;
 use AriaSecuritySuite\Firewall\GeoBlocking;
 use AriaSecuritySuite\Firewall\CloudflareIntegration;
+use AriaSecuritySuite\Firewall\IpAccessList;
+use AriaSecuritySuite\Firewall\VirtualPatch;
+use AriaSecuritySuite\Hardening\HardeningService;
 use AriaSecuritySuite\Headers\SecurityHeaders;
 use AriaSecuritySuite\Honeypot\HoneypotService;
 use AriaSecuritySuite\Honeypot\FormProtection;
-use AriaSecuritySuite\Integrity\FileMonitor;
-use AriaSecuritySuite\Integrity\HashScanner;
+use AriaSecuritySuite\Honeypot\ThirdPartyForms;
+use AriaSecuritySuite\Integrity\ChecksumVerifier;
 use AriaSecuritySuite\Integrity\MalwareScanner;
 use AriaSecuritySuite\Integrity\VulnerabilityScanner;
 use AriaSecuritySuite\Ids\BruteForceProtection;
+use AriaSecuritySuite\Ids\EndpointRateLimit;
 use AriaSecuritySuite\Ids\GlobalBanSync;
 use AriaSecuritySuite\Ids\XmlrpcControl;
+use AriaSecuritySuite\Logging\AuditLog;
 use AriaSecuritySuite\Logging\LogRotation;
 use AriaSecuritySuite\Logging\QueryAnalyzer;
 use AriaSecuritySuite\Logging\RemoteLogger;
 use AriaSecuritySuite\Logging\TrafficMonitor;
+use AriaSecuritySuite\Multisite\NetworkAdmin;
 use AriaSecuritySuite\Performance\ActionSchedulerBridge;
 use AriaSecuritySuite\Performance\BackgroundJobs;
+use AriaSecuritySuite\Reporting\EmailDigest;
 use AriaSecuritySuite\Reporting\WebhookNotifier;
 use AriaSecuritySuite\Services\CentralReporting;
 use AriaSecuritySuite\Services\HeartbeatService;
@@ -66,6 +77,8 @@ final class Plugin
     public function boot(): void
     {
         LegacyMigration::maybeMigrate();
+        Schema::maybeUpgrade();
+        HardeningService::bootEarly();
 
         add_action('init', [$this, 'onInit'], 5);
         add_action('admin_menu', [AdminMenu::class, 'register']);
@@ -74,18 +87,25 @@ final class Plugin
         OnboardingWizard::register();
         AdminBar::register();
         DashboardWidget::register();
+        NetworkAdmin::register();
+        Commands::register();
 
         HeartbeatService::register();
         QuotaService::register();
         BackgroundJobs::register();
         ActionSchedulerBridge::register();
         RemoteLogger::register();
+        AuditLog::register();
+        EmailDigest::register();
+        IpAccessList::register();
         WafService::register();
+        VirtualPatch::register();
         PhpExecutionBlocker::register();
         GeoBlocking::register();
         CloudflareIntegration::register();
         UserAgentFilter::register();
         BruteForceProtection::register();
+        EndpointRateLimit::register();
         XmlrpcControl::register();
         GlobalBanSync::register();
         TwoFactor::register();
@@ -93,13 +113,19 @@ final class Plugin
         PasswordlessLogin::register();
         SessionManager::register();
         DeviceFingerprint::register();
+        LoginAlerts::register();
+        PasswordPolicy::register();
         QueryAnalyzer::register();
         WebhookNotifier::register();
         HoneypotService::register();
         FormProtection::register();
+        ThirdPartyForms::register();
+        WooProtection::register();
         TablePrefixAdvisor::register();
+        HardeningService::register();
         SecurityHeaders::register();
         MalwareScanner::register();
+        ChecksumVerifier::register();
         VulnerabilityScanner::register();
         BehavioralAnalysis::register();
         TrafficMonitor::register();
@@ -142,6 +168,7 @@ final class Plugin
         if (! wp_next_scheduled('ariasesu_cron_log_rotate')) {
             wp_schedule_event(time() + 900, 'daily', 'ariasesu_cron_log_rotate');
         }
+        EmailDigest::syncSchedule();
     }
 
     public static function deactivate(): void
@@ -153,5 +180,6 @@ final class Plugin
         wp_clear_scheduled_hook('ariasesu_cron_log_rotate');
         wp_clear_scheduled_hook('ariasesu_cron_vuln_scan');
         wp_clear_scheduled_hook('ariasesu_cron_malware_scan');
+        wp_clear_scheduled_hook('ariasesu_cron_email_digest');
     }
 }

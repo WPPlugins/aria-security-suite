@@ -10,7 +10,13 @@ if (! defined('ABSPATH')) {
 
 use AriaSecuritySuite\Api\Client;
 use AriaSecuritySuite\Backup\BackupService;
+use AriaSecuritySuite\Backup\LocalBackup;
+use AriaSecuritySuite\Database\EventsRepository;
 use AriaSecuritySuite\Database\Tables;
+use AriaSecuritySuite\Integrity\ChecksumVerifier;
+use AriaSecuritySuite\Integrity\MalwareScanner;
+use AriaSecuritySuite\Integrity\Quarantine;
+use AriaSecuritySuite\Reporting\LocalExport;
 use AriaSecuritySuite\Services\QuotaService;
 use AriaSecuritySuite\Settings\Options;
 use AriaSecuritySuite\Sync\SettingsSync;
@@ -91,6 +97,60 @@ final class RestApi
                 'callback' => [self::class, 'liveTraffic'],
             ]
         );
+        register_rest_route(
+            'aria-security-suite/v1',
+            '/export/events',
+            [
+                'methods' => 'GET',
+                'permission_callback' => [self::class, 'canManageWithNonce'],
+                'callback' => [self::class, 'exportEvents'],
+            ]
+        );
+        register_rest_route(
+            'aria-security-suite/v1',
+            '/export/report',
+            [
+                'methods' => 'GET',
+                'permission_callback' => [self::class, 'canManageWithNonce'],
+                'callback' => [self::class, 'exportReport'],
+            ]
+        );
+        register_rest_route(
+            'aria-security-suite/v1',
+            '/scan/now',
+            [
+                'methods' => 'POST',
+                'permission_callback' => [self::class, 'canManageWithNonce'],
+                'callback' => [self::class, 'scanNow'],
+            ]
+        );
+        register_rest_route(
+            'aria-security-suite/v1',
+            '/checksums/now',
+            [
+                'methods' => 'POST',
+                'permission_callback' => [self::class, 'canManageWithNonce'],
+                'callback' => [self::class, 'checksumsNow'],
+            ]
+        );
+        register_rest_route(
+            'aria-security-suite/v1',
+            '/quarantine/restore',
+            [
+                'methods' => 'POST',
+                'permission_callback' => [self::class, 'canManageWithNonce'],
+                'callback' => [self::class, 'quarantineRestore'],
+            ]
+        );
+        register_rest_route(
+            'aria-security-suite/v1',
+            '/backups/local',
+            [
+                'methods' => 'POST',
+                'permission_callback' => [self::class, 'canManageWithNonce'],
+                'callback' => [self::class, 'localBackup'],
+            ]
+        );
     }
 
     public static function canManageWithNonce(): bool
@@ -106,22 +166,51 @@ final class RestApi
     public static function threatMap(\WP_REST_Request $request): \WP_REST_Response
     {
         unset($request);
-        if (! Options::isConfigured()) {
-            return new \WP_REST_Response(['points' => [], 'error' => 'not_configured'], 200);
-        }
-        $client = new Client();
-        $res = $client->get('/v1/reports/threat-map');
-        if ($res['ok'] && is_array($res['body'])) {
-            return new \WP_REST_Response($res['body'], 200);
+        if (Options::isConfigured()) {
+            $client = new Client();
+            $res = $client->get('/v1/reports/threat-map');
+            if ($res['ok'] && is_array($res['body']) && ! empty($res['body']['points'])) {
+                return new \WP_REST_Response($res['body'], 200);
+            }
         }
 
-        return new \WP_REST_Response(['points' => [], 'raw' => $res['raw']], 200);
+        return new \WP_REST_Response(['points' => self::localThreatPoints()], 200);
+    }
+
+    /**
+     * @return list<array{ip: string, type: string, weight: int}>
+     */
+    private static function localThreatPoints(): array
+    {
+        $rows = EventsRepository::recent(80);
+        $points = [];
+        foreach ($rows as $row) {
+            $type = (string) ($row['event_type'] ?? '');
+            if (! in_array($type, ['waf_block', 'login_failed', 'honeypot', 'ip_blocklist', 'login_rate_limited'], true)) {
+                continue;
+            }
+            $ip = (string) ($row['ip'] ?? '');
+            if ($ip === '') {
+                continue;
+            }
+            $points[] = [
+                'ip' => $ip,
+                'type' => $type,
+                'weight' => 1,
+                'time' => (string) ($row['created_at'] ?? ''),
+            ];
+        }
+
+        return $points;
     }
 
     public static function auditPdf(\WP_REST_Request $request): \WP_REST_Response
     {
         if (! Options::isConfigured()) {
-            return new \WP_REST_Response(['error' => 'not_configured'], 400);
+            return new \WP_REST_Response([
+                'html' => LocalExport::auditHtml(),
+                'local' => true,
+            ], 200);
         }
         $client = new Client();
         $body = $request->get_json_params();
@@ -268,5 +357,59 @@ final class RestApi
             'events' => $events,
             'chart' => $chartData,
         ], 200);
+    }
+
+    public static function exportEvents(\WP_REST_Request $request): \WP_REST_Response
+    {
+        unset($request);
+        $csv = LocalExport::eventsCsv(500);
+        $response = new \WP_REST_Response(['csv' => $csv], 200);
+        $response->header('Content-Type', 'application/json');
+
+        return $response;
+    }
+
+    public static function exportReport(\WP_REST_Request $request): \WP_REST_Response
+    {
+        unset($request);
+
+        return new \WP_REST_Response(['html' => LocalExport::auditHtml()], 200);
+    }
+
+    public static function scanNow(\WP_REST_Request $request): \WP_REST_Response
+    {
+        unset($request);
+        MalwareScanner::runScan();
+        $files = get_option('ariasesu_infected_files', []);
+
+        return new \WP_REST_Response([
+            'ok' => true,
+            'files' => is_array($files) ? $files : [],
+        ], 200);
+    }
+
+    public static function checksumsNow(\WP_REST_Request $request): \WP_REST_Response
+    {
+        unset($request);
+
+        return new \WP_REST_Response(ChecksumVerifier::run(), 200);
+    }
+
+    public static function quarantineRestore(\WP_REST_Request $request): \WP_REST_Response
+    {
+        $params = $request->get_json_params();
+        $id = is_array($params) && isset($params['id']) ? sanitize_text_field((string) $params['id']) : '';
+        if ($id === '') {
+            return new \WP_REST_Response(['ok' => false, 'error' => 'id_required'], 400);
+        }
+
+        return new \WP_REST_Response(['ok' => Quarantine::restore($id)], 200);
+    }
+
+    public static function localBackup(\WP_REST_Request $request): \WP_REST_Response
+    {
+        unset($request);
+
+        return new \WP_REST_Response(LocalBackup::create(), 200);
     }
 }

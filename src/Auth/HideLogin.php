@@ -26,13 +26,12 @@ final class HideLogin
 
     private static function isEnabled(): bool
     {
-        return (bool) get_option('ariasesu_hide_login_enabled', false);
+        return Options::hideLoginEnabled();
     }
 
     private static function getSlug(): string
     {
-        $slug = get_option('ariasesu_hide_login_slug', 'wps-login');
-        return is_string($slug) && $slug !== '' ? $slug : 'wps-login';
+        return Options::getHideLoginSlug();
     }
 
     public static function interceptLoginRequest(): void

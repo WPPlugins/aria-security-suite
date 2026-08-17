@@ -66,12 +66,20 @@ final class OnboardingWizard
         if ($level === 'basic' || $level === 'medium' || $level === 'strict') {
             Options::setHoneypotLoginEnabled(true);
             Options::setFormHoneypotEnabled(true);
+            Options::setLocalWafEnabled(true);
+            Options::setAuditLogEnabled(true);
+            Options::setEndpointRateLimitEnabled(true);
+            Options::setLoginAlertsEnabled(true);
         }
 
         if ($level === 'medium' || $level === 'strict') {
-            Options::setXmlrpcDisabled(true);
-            update_option('ariasesu_hide_login_enabled', true, false);
+            Options::setXmlrpcMode('disabled');
+            Options::setHideLoginEnabled(true);
             Options::setScannerEnabled(true);
+            Options::setChecksumEnabled(true);
+            Options::setHardeningUserEnumEnabled(true);
+            Options::setHardeningFileEditorEnabled(true);
+            Options::setNosniffHeaderEnabled(true);
             MalwareScanner::syncSchedule();
         }
 
@@ -79,6 +87,15 @@ final class OnboardingWizard
             Options::setLoginIntelFailMode('strict');
             Options::setFailMode('closed');
             Options::setBehavioralAnalysisEnabled(true);
+            Options::setHardeningRestLockEnabled(true);
+            Options::setPasswordPolicyEnabled(true);
+            Options::setAutoQuarantineEnabled(true);
+            Options::setEmailDigestEnabled(true);
+            \AriaSecuritySuite\Reporting\EmailDigest::syncSchedule();
+            if (is_ssl()) {
+                Options::setHstsEnabled(true);
+                Options::setHardeningSecureCookiesEnabled(true);
+            }
         }
 
         update_option('ariasesu_onboarding_done', true, false);

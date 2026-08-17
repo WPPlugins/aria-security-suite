@@ -9,7 +9,6 @@ if (! defined('ABSPATH')) {
 }
 
 use WP_Admin_Bar;
-use AriaSecuritySuite\Settings\Options;
 
 final class AdminBar
 {
@@ -79,13 +78,12 @@ final class AdminBar
             'href' => admin_url('admin.php?page=aria-security-suite-integrity'),
         ]);
         
-        // Show warning if API is not configured
-        if (! Options::isConfigured()) {
+        if ($scoreData['score'] < 70) {
             $wp_admin_bar->add_node([
                 'parent' => 'ariasesu-main',
                 'id' => 'ariasesu-warning',
-                'title' => '<span class="ariasesu-adminbar-warn">' . esc_html__('⚠️ API Not Connected!', 'aria-security-suite') . '</span>',
-                'href' => admin_url('admin.php?page=aria-security-suite-connection'),
+                'title' => '<span class="ariasesu-adminbar-warn">' . esc_html__('Improve your security score', 'aria-security-suite') . '</span>',
+                'href' => admin_url('admin.php?page=aria-security-suite'),
             ]);
         }
     }

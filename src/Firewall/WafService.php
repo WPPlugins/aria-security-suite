@@ -22,9 +22,23 @@ final class WafService
 
     public static function maybeCheck(): void
     {
-        if (is_admin() || (defined('WP_CLI') && WP_CLI)) {
+        if (is_admin() || (defined('WP_CLI') && WP_CLI) || (defined('DOING_CRON') && DOING_CRON)) {
             return;
         }
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        $pathEarly = RequestSanitizer::requestPath($_SERVER);
+        if (strpos($pathEarly, 'wp-cron.php') !== false) {
+            return;
+        }
+        if (IpAccessList::isAllowlisted()) {
+            return;
+        }
+
+        $local = LocalWaf::inspect();
+        if ($local !== null) {
+            LocalWaf::enforce($local);
+        }
+
         if (! Options::isConfigured()) {
             return;
         }
@@ -42,7 +56,7 @@ final class WafService
         $cacheKey = 'ariasesu_waf_' . $bucket;
         $cached = get_transient($cacheKey);
         if (is_array($cached) && isset($cached['action'])) {
-            self::enforce($cached['action']);
+            self::enforce((string) $cached['action']);
 
             return;
         }
@@ -79,6 +93,9 @@ final class WafService
             self::blockSilently();
         }
         if ($action === 'challenge') {
+            if (Options::wafChallengeEnabled() && ! ChallengePage::hasPassed()) {
+                ChallengePage::renderAndExit();
+            }
             status_header(429);
             nocache_headers();
             echo esc_html__('Too many suspicious requests.', 'aria-security-suite');

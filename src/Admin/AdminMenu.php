@@ -80,6 +80,8 @@ final class AdminMenu
             'aria-security-suite-logs' => __('Logs & Monitoring', 'aria-security-suite'),
             'aria-security-suite-notify' => __('Alerts & Notifications', 'aria-security-suite'),
             'aria-security-suite-hardening' => __('Hardening', 'aria-security-suite'),
+            'aria-security-suite-sessions' => __('Sessions', 'aria-security-suite'),
+            'aria-security-suite-tools' => __('Tools', 'aria-security-suite'),
             'aria-security-suite-performance' => __('Performance', 'aria-security-suite'),
             'aria-security-suite-docs' => __('Documentation', 'aria-security-suite'),
         ];
@@ -100,6 +102,8 @@ final class AdminMenu
             'aria-security-suite-logs' => 'dashicons-list-view',
             'aria-security-suite-notify' => 'dashicons-megaphone',
             'aria-security-suite-hardening' => 'dashicons-admin-tools',
+            'aria-security-suite-sessions' => 'dashicons-groups',
+            'aria-security-suite-tools' => 'dashicons-admin-tools',
             'aria-security-suite-performance' => 'dashicons-performance',
             'aria-security-suite-docs' => 'dashicons-book-alt',
         ];
@@ -146,21 +150,27 @@ final class AdminMenu
                 break;
             case 'waf':
                 self::saveWaf();
+                FeatureScreens::saveWaf();
                 break;
             case 'ids':
                 self::saveIds();
+                FeatureScreens::saveIds();
                 break;
             case 'integrity':
                 self::saveIntegrity();
+                FeatureScreens::saveIntegrity();
                 break;
             case 'logs':
                 self::saveLogs();
+                FeatureScreens::saveLogs();
                 break;
             case 'notify':
                 self::saveNotify();
+                FeatureScreens::saveNotify();
                 break;
             case 'hardening':
                 self::saveHardening();
+                FeatureScreens::saveHardening();
                 break;
             case 'performance':
                 self::savePerformance();
@@ -344,6 +354,12 @@ final class AdminMenu
                 break;
             case 'aria-security-suite-hardening':
                 self::renderHardening();
+                break;
+            case 'aria-security-suite-sessions':
+                FeatureScreens::renderSessions();
+                break;
+            case 'aria-security-suite-tools':
+                FeatureScreens::renderTools();
                 break;
             case 'aria-security-suite-performance':
                 self::renderPerformance();
@@ -555,6 +571,7 @@ final class AdminMenu
         echo esc_html__('Sync malicious UA list and block locally (lightweight)', 'aria-security-suite') . '</label></td></tr>';
         echo '</table>';
         AdminUi::cardClose();
+        FeatureScreens::renderWafExtras();
         self::formSubmit();
     }
 
@@ -578,6 +595,7 @@ final class AdminMenu
         echo esc_html__('Logout administrators on UA/Language change', 'aria-security-suite') . '</label></td></tr>';
         echo '</table>';
         AdminUi::cardClose();
+        FeatureScreens::renderIdsExtras();
         self::formSubmit();
     }
 
@@ -596,8 +614,9 @@ final class AdminMenu
         echo '<label><input type="checkbox" name="ariasesu_vuln_scanner_enabled" value="1" ' . checked(Options::vulnerabilityScannerEnabled(), true, false) . ' /> ';
         echo esc_html__('Send installed plugin slugs and versions to your configured Enterprise API for vulnerability checks (opt-in, off by default)', 'aria-security-suite') . '</label></td></tr>';
         echo '</table>';
-        echo '<p class="description">' . esc_html__('Daily Cron: Monitor wp-load.php and index.php + batch hash scan.', 'aria-security-suite') . '</p>';
+        echo '<p class="description">' . esc_html__('Daily Cron: core file monitor, official checksums, and heuristic malware scan.', 'aria-security-suite') . '</p>';
         AdminUi::cardClose();
+        FeatureScreens::renderIntegrityExtras();
         self::formSubmit();
     }
 
@@ -608,6 +627,7 @@ final class AdminMenu
         echo '<table class="form-table" role="presentation">';
         echo '<tr><th scope="row"><label for="ariasesu_log_retention">' . esc_html__('Event Retention (Days)', 'aria-security-suite') . '</label></th>';
         echo '<td><input name="ariasesu_log_retention" id="ariasesu_log_retention" type="number" min="7" max="3650" value="' . esc_attr((string) Options::getLogRetentionDays()) . '" /></td></tr>';
+        FeatureScreens::renderLogsExtras();
         echo '</table>';
         echo '<p class="description">' . esc_html__('Advanced SQL pattern analysis: Hardening menu or ARIASECU_QUERY_ANALYSIS constant in wp-config.php', 'aria-security-suite') . '</p>';
         AdminUi::cardClose();
@@ -625,6 +645,7 @@ final class AdminMenu
         echo '<td><input name="ariasesu_webhook_telegram" id="ariasesu_webhook_telegram" type="url" class="large-text" value="' . esc_attr(Options::getWebhookUrl('telegram')) . '" /></td></tr>';
         echo '<tr><th scope="row"><label for="ariasesu_webhook_generic">' . esc_html__('Generic JSON Webhook', 'aria-security-suite') . '</label></th>';
         echo '<td><input name="ariasesu_webhook_generic" id="ariasesu_webhook_generic" type="url" class="large-text" value="' . esc_attr(Options::getGenericWebhookUrl()) . '" /></td></tr>';
+        FeatureScreens::renderNotifyExtras();
         echo '</table>';
         AdminUi::cardClose();
         self::formSubmit();
@@ -657,6 +678,7 @@ final class AdminMenu
         echo '<td><textarea name="ariasesu_csp_header" id="ariasesu_csp_header" rows="4" class="large-text code">' . esc_textarea(Options::getCspHeader()) . '</textarea></td></tr>';
         echo '</table>';
         AdminUi::cardClose();
+        FeatureScreens::renderHardeningExtras();
         self::formSubmit();
     }
 
@@ -695,7 +717,8 @@ final class AdminMenu
         echo '<li>' . esc_html__('Set trusted headers in "WAF & Edge" to get real IPs behind CDNs.', 'aria-security-suite') . '</li>';
         echo '<li>' . esc_html__('HMAC signature and full contract details are in openapi/openapi.yaml and README.md.', 'aria-security-suite') . '</li>';
         echo '<li>' . esc_html__('For early loading, copy the MU-Plugin from the extras folder to wp-content/mu-plugins.', 'aria-security-suite') . '</li>';
-        echo '<li>' . esc_html__('Enable API-based 2FA from the admin user profile.', 'aria-security-suite') . '</li>';
+        echo '<li>' . esc_html__('Enable TOTP 2FA from your WordPress profile. API email 2FA remains optional.', 'aria-security-suite') . '</li>';
+        echo '<li>' . esc_html__('Use Tools for CSV/HTML exports and local encrypted backups. WP-CLI: wp aria score', 'aria-security-suite') . '</li>';
         echo '</ol>';
         echo '<p><a class="button" href="' . esc_url(plugins_url('README.md', ARIASECU_PLUGIN_FILE)) . '" target="_blank" rel="noopener noreferrer">README.md</a></p>';
         AdminUi::cardClose();

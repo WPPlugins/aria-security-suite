@@ -54,22 +54,45 @@ final class SessionManager
 
     public static function getSessions(WP_REST_Request $request): WP_REST_Response
     {
-        unset($request);
-        $manager = WP_Session_Tokens::get_instance(get_current_user_id());
-        $sessions = $manager->get_all();
-
-        $activeSessions = [];
+        $userId = (int) $request->get_param('user_id');
+        $all = $request->get_param('all') === '1' || $request->get_param('all') === 'true';
+        $currentUser = get_current_user_id();
         $currentSession = wp_get_session_token();
 
-        foreach ($sessions as $token => $session) {
-            $activeSessions[] = [
-                'token_hash' => hash('sha256', $token),
-                'ip' => $session['ip'] ?? 'Unknown',
-                'ua' => $session['ua'] ?? 'Unknown',
-                'login' => $session['login'] ?? 0,
-                'expiration' => $session['expiration'] ?? 0,
-                'is_current' => $token === $currentSession,
-            ];
+        $userIds = [];
+        if ($all) {
+            $users = get_users([
+                'fields' => 'ID',
+                'number' => 200,
+                'meta_key' => 'session_tokens',
+                'meta_compare' => 'EXISTS',
+            ]);
+            foreach ($users as $id) {
+                $userIds[] = (int) $id;
+            }
+        } else {
+            $userIds[] = $userId > 0 ? $userId : $currentUser;
+        }
+
+        $activeSessions = [];
+        foreach ($userIds as $uid) {
+            $user = get_userdata($uid);
+            if (! $user) {
+                continue;
+            }
+            $manager = WP_Session_Tokens::get_instance($uid);
+            foreach ($manager->get_all() as $token => $session) {
+                $activeSessions[] = [
+                    'user_id' => $uid,
+                    'user_login' => $user->user_login,
+                    'token_hash' => hash('sha256', $token),
+                    'ip' => $session['ip'] ?? 'Unknown',
+                    'ua' => $session['ua'] ?? 'Unknown',
+                    'login' => $session['login'] ?? 0,
+                    'expiration' => $session['expiration'] ?? 0,
+                    'is_current' => $uid === $currentUser && $token === $currentSession,
+                ];
+            }
         }
 
         return new WP_REST_Response(['sessions' => $activeSessions], 200);
@@ -78,17 +101,18 @@ final class SessionManager
     public static function destroySession(WP_REST_Request $request): WP_REST_Response
     {
         $params = $request->get_json_params();
-        $targetHash = isset($params['token_hash']) ? sanitize_text_field($params['token_hash']) : '';
-        
-        if ($targetHash === '') {
+        $targetHash = isset($params['token_hash']) ? sanitize_text_field((string) $params['token_hash']) : '';
+        $userId = isset($params['user_id']) ? (int) $params['user_id'] : get_current_user_id();
+        if ($targetHash === '' || $userId < 1) {
             return new WP_REST_Response(['error' => 'Missing token hash'], 400);
         }
 
-        $manager = WP_Session_Tokens::get_instance(get_current_user_id());
+        $manager = WP_Session_Tokens::get_instance($userId);
         $sessions = $manager->get_all();
 
         $destroyed = false;
         foreach ($sessions as $token => $session) {
+            unset($session);
             if (hash('sha256', $token) === $targetHash) {
                 $manager->destroy($token);
                 $destroyed = true;

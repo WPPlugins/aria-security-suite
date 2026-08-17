@@ -90,4 +90,89 @@ final class EventsRepository
             )
         );
     }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public static function recent(int $limit = 50, ?string $type = null): array
+    {
+        global $wpdb;
+        $limit = max(1, min(500, $limit));
+        if ($type === null || $type === '') {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            $rows = $wpdb->get_results(
+                $wpdb->prepare(
+                    'SELECT * FROM %i ORDER BY id DESC LIMIT %d',
+                    Tables::events(),
+                    $limit
+                ),
+                ARRAY_A
+            );
+        } else {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            $rows = $wpdb->get_results(
+                $wpdb->prepare(
+                    'SELECT * FROM %i WHERE event_type = %s ORDER BY id DESC LIMIT %d',
+                    Tables::events(),
+                    $type,
+                    $limit
+                ),
+                ARRAY_A
+            );
+        }
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    public static function countSince(int $timestamp, ?string $type = null): int
+    {
+        global $wpdb;
+        $since = gmdate('Y-m-d H:i:s', max(0, $timestamp));
+        if ($type === null || $type === '') {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            return (int) $wpdb->get_var(
+                $wpdb->prepare(
+                    'SELECT COUNT(*) FROM %i WHERE created_at >= %s',
+                    Tables::events(),
+                    $since
+                )
+            );
+        }
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        return (int) $wpdb->get_var(
+            $wpdb->prepare(
+                'SELECT COUNT(*) FROM %i WHERE created_at >= %s AND event_type = %s',
+                Tables::events(),
+                $since,
+                $type
+            )
+        );
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public static function countsByTypeSince(int $timestamp): array
+    {
+        global $wpdb;
+        $since = gmdate('Y-m-d H:i:s', max(0, $timestamp));
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                'SELECT event_type, COUNT(*) AS total FROM %i WHERE created_at >= %s GROUP BY event_type',
+                Tables::events(),
+                $since
+            ),
+            ARRAY_A
+        );
+        $out = [];
+        if (is_array($rows)) {
+            foreach ($rows as $row) {
+                $out[(string) $row['event_type']] = (int) $row['total'];
+            }
+        }
+
+        return $out;
+    }
 }

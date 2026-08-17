@@ -4,7 +4,7 @@
     if (typeof ariasesuRest === 'undefined') {
       return;
     }
-    var $box = $('#shieldguard-security-threat-map');
+    var $box = $('#aria-security-suite-threat-map, #shieldguard-security-threat-map');
     if ($box.length) {
       $.ajax({
         url: ariasesuRest.root + 'threat-map',
@@ -16,17 +16,17 @@
         .done(function (data) {
           var pts = data && data.points ? data.points : [];
           if (!pts.length) {
-            $box.html('<p>No data (API may be offline or empty).</p>');
+            $box.html('<p>No recent threat events.</p>');
             return;
           }
           var html =
-            '<table class="widefat striped"><thead><tr><th>Lat</th><th>Lng</th><th>Weight</th></tr></thead><tbody>';
+            '<table class="widefat striped"><thead><tr><th>IP</th><th>Type</th><th>Weight</th></tr></thead><tbody>';
           pts.slice(0, 50).forEach(function (p) {
             html +=
               '<tr><td>' +
-              (p.lat != null ? p.lat : '') +
+              (p.ip || p.lat || '') +
               '</td><td>' +
-              (p.lng != null ? p.lng : '') +
+              (p.type || p.lng || '') +
               '</td><td>' +
               (p.weight != null ? p.weight : '') +
               '</td></tr>';
@@ -39,8 +39,8 @@
         });
     }
 
-    $('#shieldguard-security-connection-test').on('click', function () {
-      var $out = $('#shieldguard-security-connection-test-result');
+    $('#aria-security-suite-connection-test, #shieldguard-security-connection-test').on('click', function () {
+      var $out = $('#aria-security-suite-connection-test-result, #shieldguard-security-connection-test-result');
       $out.text('…');
       $.ajax({
         url: ariasesuRest.root + 'connection-test',
@@ -57,7 +57,7 @@
         });
     });
 
-    $('#shieldguard-security-quota-refresh').on('click', function () {
+    $('#aria-security-suite-quota-refresh, #shieldguard-security-quota-refresh').on('click', function () {
       var $btn = $(this);
       $btn.prop('disabled', true);
       $.ajax({
@@ -75,8 +75,8 @@
         });
     });
 
-    $('#shieldguard-security-audit-pdf').on('click', function () {
-      var $out = $('#shieldguard-security-audit-result');
+    $('#aria-security-suite-audit-pdf, #shieldguard-security-audit-pdf').on('click', function () {
+      var $out = $('#aria-security-suite-audit-result, #shieldguard-security-audit-result');
       $out.text('Requesting…');
       $.ajax({
         url: ariasesuRest.root + 'audit-pdf',
@@ -94,6 +94,13 @@
                 data.download_url +
                 '" target="_blank" rel="noopener noreferrer">Download PDF</a></p>'
             );
+          } else if (data && data.html) {
+            var w = window.open('', '_blank');
+            if (w) {
+              w.document.write(data.html);
+              w.document.close();
+            }
+            $out.text('Opened local report.');
           } else {
             $out.text(JSON.stringify(data));
           }
@@ -103,8 +110,8 @@
         });
     });
 
-    $('#shieldguard-security-push-sync').on('click', function () {
-      var $out = $('#shieldguard-security-push-sync-result');
+    $('#aria-security-suite-push-sync, #shieldguard-security-push-sync').on('click', function () {
+      var $out = $('#aria-security-suite-push-sync-result, #shieldguard-security-push-sync-result');
       $out.text('…');
       $.ajax({
         url: ariasesuRest.root + 'settings/push-sync',
@@ -121,8 +128,8 @@
         });
     });
 
-    $('#shieldguard-security-backup-request').on('click', function () {
-      var $out = $('#shieldguard-security-backup-result');
+    $('#aria-security-suite-backup-request, #shieldguard-security-backup-request').on('click', function () {
+      var $out = $('#aria-security-suite-backup-result, #shieldguard-security-backup-result');
       if (!window.confirm('Request encrypted backup to the API?')) {
         return;
       }
@@ -144,12 +151,12 @@
         });
     });
 
-    $('#shieldguard-security-backup-restore').on('click', function () {
+    $('#aria-security-suite-backup-restore, #shieldguard-security-backup-restore').on('click', function () {
       var id = window.prompt('Backup ID', '');
       if (!id) {
         return;
       }
-      var $out = $('#shieldguard-security-backup-result');
+      var $out = $('#aria-security-suite-backup-result, #shieldguard-security-backup-result');
       if (!window.confirm('Send restore request to the API for this backup ID?')) {
         return;
       }
@@ -262,6 +269,108 @@
       fetchTraffic();
       startAutoRefresh();
     }
+
+    var rest = function (path, method, data) {
+      return $.ajax({
+        url: ariasesuRest.root + path,
+        method: method,
+        contentType: data ? 'application/json' : undefined,
+        data: data ? JSON.stringify(data) : undefined,
+        beforeSend: function (xhr) {
+          xhr.setRequestHeader('X-WP-Nonce', ariasesuRest.nonce);
+        }
+      });
+    };
+
+    $('#ariasesu-sessions-refresh').on('click', function () {
+      rest('sessions?all=1', 'GET').done(function (data) {
+        var rows = '';
+        (data.sessions || []).forEach(function (s) {
+          rows +=
+            '<tr><td>' +
+            (s.user_login || s.user_id) +
+            (s.is_current ? ' *' : '') +
+            '</td><td><code>' +
+            (s.ip || '') +
+            '</code></td><td><small>' +
+            (s.ua || '') +
+            '</small></td><td>' +
+            (s.login ? new Date(s.login * 1000).toISOString() : '') +
+            '</td><td><button type="button" class="button-link ariasesu-kill-session" data-hash="' +
+            s.token_hash +
+            '" data-user="' +
+            s.user_id +
+            '">End</button></td></tr>';
+        });
+        if (!rows) {
+          rows = '<tr><td colspan="5">No sessions.</td></tr>';
+        }
+        $('#ariasesu-sessions-table tbody').html(rows);
+      });
+    });
+
+    $(document).on('click', '.ariasesu-kill-session', function () {
+      var hash = $(this).data('hash');
+      var user = $(this).data('user');
+      rest('sessions/destroy', 'POST', { token_hash: hash, user_id: user }).done(function () {
+        $('#ariasesu-sessions-refresh').trigger('click');
+      });
+    });
+
+    $('#ariasesu-scan-now').on('click', function () {
+      var $out = $('#ariasesu-scan-result');
+      $out.text('Scanning…');
+      rest('scan/now', 'POST').done(function (data) {
+        $out.text('Done. Suspicious files: ' + ((data.files && data.files.length) || 0));
+      }).fail(function () {
+        $out.text('Scan failed.');
+      });
+    });
+
+    $('#ariasesu-checksum-now').on('click', function () {
+      var $out = $('#ariasesu-scan-result');
+      $out.text('Verifying…');
+      rest('checksums/now', 'POST').done(function (data) {
+        $out.text('Checked ' + (data.checked || 0) + ', mismatches ' + ((data.mismatches && data.mismatches.length) || 0));
+      }).fail(function () {
+        $out.text('Checksum request failed.');
+      });
+    });
+
+    $(document).on('click', '.ariasesu-restore-q', function () {
+      var id = $(this).data('id');
+      rest('quarantine/restore', 'POST', { id: id }).done(function () {
+        window.location.reload();
+      });
+    });
+
+    $('#ariasesu-export-csv').on('click', function () {
+      rest('export/events', 'GET').done(function (data) {
+        var blob = new Blob([data.csv || ''], { type: 'text/csv;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'aria-events.csv';
+        a.click();
+      });
+    });
+
+    $('#ariasesu-export-html').on('click', function () {
+      rest('export/report', 'GET').done(function (data) {
+        var w = window.open('', '_blank');
+        if (w && data.html) {
+          w.document.write(data.html);
+          w.document.close();
+        }
+      });
+    });
+
+    $('#ariasesu-local-backup').on('click', function () {
+      var $out = $('#ariasesu-tools-result');
+      $out.text('Creating…');
+      rest('backups/local', 'POST').done(function (data) {
+        $out.text(data.ok ? 'Saved: ' + (data.path || 'ok') : 'Failed: ' + (data.error || ''));
+      });
+    });
 
   });
 })(jQuery);

@@ -18,62 +18,91 @@ final class SecurityScore
     public static function calculate(): array
     {
         $score = 0;
-        $maxScore = 100;
         $recommendations = [];
 
-        // 1. API Configuration (30 points)
-        if (Options::isConfigured()) {
-            $score += 30;
+        if (Options::localWafEnabled()) {
+            $score += 12;
         } else {
-            $recommendations[] = __('API connection is not established. Please connect the plugin to the server.', 'aria-security-suite');
+            $recommendations[] = __('Enable the local WAF.', 'aria-security-suite');
         }
 
-        // 2. Hide Login (15 points) - will be implemented in phase 2
-        // For now, let's assume it's part of Options
-        if ((bool) get_option('ariasesu_hide_login_enabled', false)) {
-            $score += 15;
+        if (Options::hideLoginEnabled()) {
+            $score += 10;
         } else {
-            $recommendations[] = __('Hide login page is not enabled.', 'aria-security-suite');
+            $recommendations[] = __('Hide the default login URL.', 'aria-security-suite');
         }
 
-        // 3. XML-RPC Disabled (15 points)
-        if (Options::xmlrpcDisabled()) {
-            $score += 15;
+        if (in_array(Options::getXmlrpcMode(), ['disabled', 'pingback'], true) || Options::xmlrpcDisabled()) {
+            $score += 8;
         } else {
-            $recommendations[] = __('XML-RPC is not disabled. It is recommended to disable it.', 'aria-security-suite');
+            $recommendations[] = __('Disable or restrict XML-RPC.', 'aria-security-suite');
         }
 
-        // 4. Honeypot (10 points)
         if (Options::honeypotLoginEnabled() && Options::formHoneypotEnabled()) {
-            $score += 10;
+            $score += 8;
         } else {
-            $recommendations[] = __('Honeypot is not enabled on forms.', 'aria-security-suite');
+            $recommendations[] = __('Enable login and form honeypots.', 'aria-security-suite');
         }
 
-        // 5. 2FA (10 points)
-        if ((bool) get_option('ariasesu_2fa_enabled', false)) {
+        if ((bool) get_option('ariasesu_2fa_enabled', false) || self::anyTotpEnrolled()) {
             $score += 10;
         } else {
-            $recommendations[] = __('Two-Factor Authentication (2FA) is not enabled.', 'aria-security-suite');
+            $recommendations[] = __('Enroll an administrator in TOTP 2FA.', 'aria-security-suite');
         }
 
-        // 6. Malware Scanner (10 points) - phase 4
-        if ((bool) get_option('ariasesu_scanner_enabled', false)) {
-            $score += 10;
+        if (Options::scannerEnabled()) {
+            $score += 8;
         } else {
-            $recommendations[] = __('Malware and file scanner is not enabled.', 'aria-security-suite');
+            $recommendations[] = __('Enable the malware scanner.', 'aria-security-suite');
         }
 
-        // 7. Security Headers (10 points)
+        if (Options::checksumEnabled()) {
+            $score += 6;
+        } else {
+            $recommendations[] = __('Enable official checksum verification.', 'aria-security-suite');
+        }
+
         if (Options::getXFrameOptions() !== '' && Options::nosniffHeaderEnabled()) {
-            $score += 10;
+            $score += 6;
         } else {
-            $recommendations[] = __('Security headers are not configured properly.', 'aria-security-suite');
+            $recommendations[] = __('Configure security headers.', 'aria-security-suite');
         }
 
-        // Ensure score doesn't exceed max (can happen if max changes)
-        $score = min($score, $maxScore);
+        if (Options::hstsEnabled() && is_ssl()) {
+            $score += 6;
+        } else {
+            $recommendations[] = __('Enable HSTS on HTTPS.', 'aria-security-suite');
+        }
 
+        if (Options::hardeningFileEditorEnabled() || (defined('DISALLOW_FILE_EDIT') && DISALLOW_FILE_EDIT)) {
+            $score += 6;
+        } else {
+            $recommendations[] = __('Disable the theme/plugin file editor.', 'aria-security-suite');
+        }
+
+        if (Options::hardeningUserEnumEnabled()) {
+            $score += 6;
+        } else {
+            $recommendations[] = __('Block user enumeration.', 'aria-security-suite');
+        }
+
+        if (Options::auditLogEnabled()) {
+            $score += 4;
+        } else {
+            $recommendations[] = __('Turn on the admin audit log.', 'aria-security-suite');
+        }
+
+        if (is_ssl()) {
+            $score += 6;
+        } else {
+            $recommendations[] = __('Serve the site over HTTPS.', 'aria-security-suite');
+        }
+
+        if (Options::isConfigured()) {
+            $score += 4;
+        }
+
+        $score = min(100, $score);
         $grade = 'F';
         if ($score >= 90) {
             $grade = 'A';
@@ -87,9 +116,22 @@ final class SecurityScore
 
         return [
             'score' => $score,
-            'max_score' => $maxScore,
+            'max_score' => 100,
             'grade' => $grade,
             'recommendations' => $recommendations,
         ];
+    }
+
+    private static function anyTotpEnrolled(): bool
+    {
+        $users = get_users([
+            'role' => 'administrator',
+            'number' => 10,
+            'fields' => 'ID',
+            'meta_key' => 'ariasesu_totp_enabled',
+            'meta_value' => '1',
+        ]);
+
+        return $users !== [];
     }
 }

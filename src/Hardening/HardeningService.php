@@ -65,10 +65,11 @@ final class HardeningService
     }
 
     /**
-     * @param string|false $redirect
-     * @return string|false
+     * @param mixed $redirect
+     * @param mixed $requested
+     * @return mixed
      */
-    public static function blockAuthorQuery($redirect, string $requested)
+    public static function blockAuthorQuery($redirect, $requested = '')
     {
         unset($requested);
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended

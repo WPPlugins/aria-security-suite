@@ -43,9 +43,17 @@ final class HoneypotService
         );
     }
 
-    public static function appendLoginToken(string $loginUrl, string $redirect, bool $forceReauth): string
+    /**
+     * @param mixed $loginUrl
+     * @param mixed $redirect
+     * @param mixed $forceReauth
+     */
+    public static function appendLoginToken($loginUrl, $redirect = '', $forceReauth = false): string
     {
         unset($redirect, $forceReauth);
+        if (! is_string($loginUrl)) {
+            return '';
+        }
         if (! Options::honeypotLoginEnabled()) {
             return $loginUrl;
         }

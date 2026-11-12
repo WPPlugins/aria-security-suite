@@ -69,27 +69,36 @@ final class HideLogin
     }
 
     /**
-     * @param string $url
-     * @param string $path
-     * @param string|null $scheme
-     * @param int|null $blog_id
-     * @return string
+     * WordPress may pass a null path or scheme into these URL filters.
+     *
+     * @param mixed $url
+     * @param mixed $path
+     * @param mixed $scheme
+     * @param mixed $blog_id
      */
-    public static function filterSiteUrl(string $url, string $path, ?string $scheme = null, ?int $blog_id = null): string
+    public static function filterSiteUrl($url, $path = '', $scheme = null, $blog_id = null): string
     {
-        if (strpos($url, 'wp-login.php') !== false) {
-            $slug = self::getSlug();
-            return str_replace('wp-login.php', $slug, $url);
+        unset($path, $scheme, $blog_id);
+        if (! is_string($url) || strpos($url, 'wp-login.php') === false) {
+            return is_string($url) ? $url : '';
         }
-        return $url;
+        $slug = self::getSlug();
+
+        return str_replace('wp-login.php', $slug, $url);
     }
 
-    public static function filterRedirect(string $location, int $status): string
+    /**
+     * @param mixed $location
+     * @param mixed $status
+     */
+    public static function filterRedirect($location, $status = 302): string
     {
-        if (strpos($location, 'wp-login.php') !== false) {
-            $slug = self::getSlug();
-            return str_replace('wp-login.php', $slug, $location);
+        unset($status);
+        if (! is_string($location) || strpos($location, 'wp-login.php') === false) {
+            return is_string($location) ? $location : '';
         }
-        return $location;
+        $slug = self::getSlug();
+
+        return str_replace('wp-login.php', $slug, $location);
     }
 }

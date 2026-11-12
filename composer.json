@@ -1,6 +1,6 @@
 {
   "name": "aria-security-suite/aria-security-suite",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "WordPress security plugin — Enterprise API client",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",
@@ -13,7 +13,7 @@
     "sort-packages": true
   },
   "require": {
-    "php": ">=7.4"
+    "php": ">=8.2"
   },
   "suggest": {
     "woocommerce/action-scheduler": "More reliable background jobs than WP-Cron alone"

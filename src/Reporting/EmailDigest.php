@@ -20,7 +20,7 @@ final class EmailDigest
     public static function register(): void
     {
         add_action('ariasesu_cron_email_digest', [self::class, 'send']);
-        self::syncSchedule();
+        add_action('init', [self::class, 'syncSchedule'], 20);
     }
 
     public static function syncSchedule(): void

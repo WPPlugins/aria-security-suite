@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Aria — MU early loader (optional)
  * Description: Loads Aria Security Suite before normal plugins. Copy this file to wp-content/mu-plugins/ (do not activate the same plugin twice from Plugins menu if you load it only here).
- * Version: 1.0.0
+ * Version: 1.4.0
  *
  * @package AriaSecuritySuite
  */

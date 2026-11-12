@@ -20,7 +20,11 @@ final class Vault
     public static function encrypt(string $plaintext): string
     {
         $key = self::encryptionKey();
-        $iv = random_bytes(openssl_cipher_iv_length(self::CIPHER));
+        $ivLength = openssl_cipher_iv_length(self::CIPHER);
+        if ($ivLength === false || $ivLength < 1) {
+            throw new \RuntimeException('Encryption failed.');
+        }
+        $iv = random_bytes($ivLength);
         $tag = '';
         $ciphertext = openssl_encrypt($plaintext, self::CIPHER, $key, OPENSSL_RAW_DATA, $iv, $tag);
         if ($ciphertext === false) {
@@ -36,6 +40,9 @@ final class Vault
             throw new \RuntimeException('Invalid ciphertext.');
         }
         $ivLen = openssl_cipher_iv_length(self::CIPHER);
+        if ($ivLen === false || $ivLen < 1) {
+            throw new \RuntimeException('Decryption failed.');
+        }
         $tagLen = 16;
         $iv = substr($raw, 0, $ivLen);
         $tag = substr($raw, $ivLen, $tagLen);

@@ -72,24 +72,32 @@ final class PasswordPolicy
     }
 
     /**
-     * @param \WP_Error $errors
+     * WooCommerce passes the raw registration fields. They are not guaranteed to be strings.
+     *
+     * @param mixed $errors
+     * @param mixed $username
+     * @param mixed $password
+     * @param mixed $email
+     * @return mixed
      */
-    public static function onWooRegistration($errors, string $username, string $password, string $email)
+    public static function onWooRegistration($errors, $username, $password, $email)
     {
         unset($email);
-        if (is_string($password) && $password !== '') {
-            self::addErrors($errors, $password, $username);
+        if (! is_string($password) || $password === '') {
+            return $errors;
         }
+
+        self::addErrors($errors, $password, is_string($username) ? $username : '');
 
         return $errors;
     }
 
     /**
-     * @param \WP_Error $errors
+     * @param mixed $errors
      */
     private static function addErrors($errors, string $password, string $login): void
     {
-        if (! Options::passwordPolicyEnabled()) {
+        if (! $errors instanceof \WP_Error || ! Options::passwordPolicyEnabled()) {
             return;
         }
         $min = Options::getPasswordMinLength();

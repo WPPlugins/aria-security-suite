@@ -15,7 +15,6 @@ final class PasswordlessLogin
     public static function register(): void
     {
         add_action('login_form', [self::class, 'renderButton']);
-        add_action('login_enqueue_scripts', [self::class, 'enqueueStyles']);
         add_action('login_form_passwordless', [self::class, 'handleRequest']);
         add_action('login_form_passwordless_verify', [self::class, 'handleVerify']);
     }

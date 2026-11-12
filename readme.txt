@@ -2,10 +2,10 @@
 Contributors: syeedalireza
 Donate link: https://aryait.net/
 Tags: security, firewall, malware-scanner, login, two-factor
-Requires at least: 6.2
-Tested up to: 7.0
-Requires PHP: 7.4
-Stable tag: 1.3.0
+Requires at least: 6.8
+Tested up to: 7.1
+Requires PHP: 8.2
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -246,6 +246,15 @@ Yes: `wp aria score`, `wp aria scan`, `wp aria checksums`, `wp aria ban add|remo
 
 == Changelog ==
 
+= 1.4.0 =
+* Changed: Requires WordPress 6.8 or newer and PHP 8.2 or newer. Tested on WordPress 7.1 with PHP 8.4 and PHP 8.5.
+* Fixed: Cron schedule labels no longer load translations before `after_setup_theme` (WordPress 6.7+).
+* Fixed: Malware, vulnerability, and digest schedules are registered on `init`.
+* Fixed: Login URL filters accept the null path and scheme values WordPress passes on PHP 8.
+* Fixed: AES-GCM encryption checks the cipher IV length before calling `random_bytes()`.
+* Added: Read-only Abilities API score (`aria-security-suite/get-security-score`) on WordPress 6.9 and newer.
+* Changed: Admin script uses the current `wp_enqueue_script()` footer argument.
+
 = 1.3.0 =
 * Added: Standalone local WAF (no API required), IP allow/block lists, custom rules, JS challenge.
 * Added: TOTP authenticator 2FA with backup codes (independent of the Enterprise API).
@@ -301,6 +310,9 @@ Yes: `wp aria score`, `wp aria scan`, `wp aria checksums`, `wp aria ban add|remo
 * WAF offload, HMAC signing, Hash scanner, Remote Logging.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Requires WordPress 6.8+ and PHP 8.2+. Tested on WordPress 7.1. Sites on older PHP stay on 1.3.0.
 
 = 1.3.0 =
 Standalone security upgrade: local WAF, TOTP, hardening, audit log, and exports. Cloud features stay opt-in. Tested up to WordPress 7.0.

@@ -125,7 +125,9 @@ final class AdminMenu
             plugins_url('assets/admin.js', ARIASECU_PLUGIN_FILE),
             ['jquery'],
             ARIASECU_VERSION,
-            true
+            [
+                'in_footer' => true,
+            ]
         );
         wp_localize_script('aria-security-suite-admin', 'ariasesuRest', [
             'root' => esc_url_raw(rest_url('aria-security-suite/v1/')),

@@ -26,7 +26,7 @@ final class TwoFactor
     /**
      * @param \WP_User|\WP_Error $user
      */
-    public static function verifyChallenge($user, string $password)
+    public static function verifyChallenge($user, $password = '')
     {
         unset($password);
         if ($user instanceof \WP_Error) {

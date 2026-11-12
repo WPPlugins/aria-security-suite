@@ -8,6 +8,7 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
+use AriaSecuritySuite\Admin\Abilities;
 use AriaSecuritySuite\Admin\AdminMenu;
 use AriaSecuritySuite\Admin\ProfileFields;
 use AriaSecuritySuite\Admin\RestApi;
@@ -87,6 +88,7 @@ final class Plugin
         OnboardingWizard::register();
         AdminBar::register();
         DashboardWidget::register();
+        Abilities::register();
         NetworkAdmin::register();
         Commands::register();
 

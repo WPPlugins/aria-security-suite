@@ -44,7 +44,10 @@ final class WooProtection
         RateLimiter::hit($key, 20);
     }
 
-    public static function rateCoupon(string $code): void
+    /**
+     * @param mixed $code Coupon code. Unused; not typed because WooCommerce filters may change it.
+     */
+    public static function rateCoupon($code): void
     {
         unset($code);
         if (IpAccessList::isAllowlisted()) {

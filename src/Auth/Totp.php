@@ -20,19 +20,28 @@ final class Totp
 
     public static function verify(string $secret, string $code, int $window = 1): bool
     {
+        return self::verifyWithStep($secret, $code, $window) !== null;
+    }
+
+    public static function verifyWithStep(string $secret, string $code, int $window = 1): ?int
+    {
         $code = preg_replace('/\s+/', '', $code) ?? '';
         if (! preg_match('/^\d{6}$/', $code)) {
-            return false;
+            return null;
         }
         $secret = strtoupper(preg_replace('/\s+/', '', $secret) ?? '');
+        if ($secret === '' || ! preg_match('/^[A-Z2-7]{16,}$/', $secret)) {
+            return null;
+        }
         $time = (int) floor(time() / 30);
         for ($i = -$window; $i <= $window; $i++) {
-            if (hash_equals(self::hotp($secret, $time + $i), $code)) {
-                return true;
+            $step = $time + $i;
+            if (hash_equals(self::hotp($secret, $step), $code)) {
+                return $step;
             }
         }
 
-        return false;
+        return null;
     }
 
     public static function provisioningUri(string $secret, string $account, string $issuer): string

@@ -9,18 +9,20 @@ if (! defined('ABSPATH')) {
 }
 
 use AriaSecuritySuite\Api\Client;
+use AriaSecuritySuite\Database\Tables;
+use AriaSecuritySuite\Firewall\ChallengePage;
+use AriaSecuritySuite\Firewall\IpAccessList;
+use AriaSecuritySuite\Ids\LockoutManager;
 use AriaSecuritySuite\Ip\ClientIp;
 use AriaSecuritySuite\Logging\RemoteLogger;
 use AriaSecuritySuite\Reporting\WebhookNotifier;
 use AriaSecuritySuite\Settings\Options;
 
 /**
- * Rapid navigation heuristic + privilege escalation detection.
+ * Rapid navigation heuristic + privilege escalation detection + optional active defense.
  */
 final class BehavioralAnalysis
 {
-    private const NAV_TRANSIENT_PREFIX = 'ariasesu_nav_';
-
     public static function register(): void
     {
         add_action('template_redirect', [self::class, 'onTemplateRedirect'], 1);
@@ -35,35 +37,57 @@ final class BehavioralAnalysis
         if (is_admin() || wp_doing_ajax() || wp_doing_cron()) {
             return;
         }
-        $ip = ClientIp::get();
-        if ($ip === '') {
+        if (function_exists('is_user_logged_in') && is_user_logged_in() && current_user_can('manage_options')) {
             return;
         }
-        $key = self::NAV_TRANSIENT_PREFIX . md5($ip);
-        $now = microtime(true);
-        $hits = get_transient($key);
-        $list = [];
-        if (is_array($hits)) {
-            foreach ($hits as $t) {
-                $list[] = (float) $t;
-            }
+        $ip = ClientIp::get();
+        if ($ip === '' || IpAccessList::isAllowlisted($ip)) {
+            return;
         }
-        $list[] = $now;
-        $window = 60.0;
-        $cutoff = $now - $window;
-        $hits = array_values(array_filter($list, static function (float $t) use ($cutoff): bool {
-            return $t >= $cutoff;
-        }));
-        set_transient($key, $hits, 120);
+
+        // Use dedicated rate table (1-minute window) instead of writing wp_options transients on every page view.
+        global $wpdb;
+        $bucket = 'nav_' . hash('sha256', $ip);
+        $windowStart = (int) floor(time() / 60) * 60;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $wpdb->query(
+            $wpdb->prepare(
+                'INSERT INTO %i (bucket, window_start, hits, risk_score) VALUES (%s, %d, 1, 0)
+                 ON DUPLICATE KEY UPDATE hits = hits + 1',
+                Tables::rate(),
+                $bucket,
+                $windowStart
+            )
+        );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $hits = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                'SELECT hits FROM %i WHERE bucket = %s AND window_start = %d',
+                Tables::rate(),
+                $bucket,
+                $windowStart
+            )
+        );
+
         $threshold = Options::getRapidNavThreshold();
-        if (count($hits) >= $threshold) {
-            RemoteLogger::log('rapid_navigation', 'warning', 'Rapid front-end navigation pattern', [
-                'ip' => $ip,
-                'hits_per_min' => count($hits),
-            ]);
-            self::notifyApi('rapid_navigation', ['ip' => $ip, 'hits' => count($hits)]);
-            WebhookNotifier::maybeAlert('high', 'Rapid navigation detected', ['ip' => $ip]);
-            delete_transient($key);
+        if ($hits >= $threshold) {
+            if ($hits === $threshold) {
+                RemoteLogger::log('rapid_navigation', 'warning', 'Rapid front-end navigation pattern', [
+                    'ip' => $ip,
+                    'hits_per_min' => $hits,
+                    'action' => Options::getBehavioralAction(),
+                ]);
+                self::notifyApi('rapid_navigation', ['ip' => $ip, 'hits' => $hits]);
+                WebhookNotifier::maybeAlert('high', 'Rapid navigation detected', ['ip' => $ip, 'hits' => $hits]);
+            }
+            $action = Options::getBehavioralAction();
+            if ($action === 'temp_ban') {
+                LockoutManager::addTempBan($ip, 30 * MINUTE_IN_SECONDS, 'rapid_navigation');
+                do_action('ariasesu_ip_banned', $ip, 'rapid_navigation');
+                IpAccessList::deny();
+            } elseif ($action === 'challenge' && ! ChallengePage::hasPassed()) {
+                ChallengePage::renderAndExit();
+            }
         }
     }
 

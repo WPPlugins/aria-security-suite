@@ -422,3 +422,81 @@
 .ariasesu-cron-list { margin: 0; }
 .ariasesu-docs-list { line-height: 1.7; }
 
+.ariasesu-hero--lockdown {
+	background: linear-gradient(120deg, #5c0a0a 0%, #8a1111 55%, #d63638 150%);
+}
+.ariasesu-btn-danger {
+	background: #d63638 !important;
+	border-color: #b32d2e !important;
+	color: #fff !important;
+}
+.ariasesu-btn-danger-active {
+	background: #fff !important;
+	border-color: #fff !important;
+	color: #b32d2e !important;
+	font-weight: 700;
+}
+.ariasesu-trend-svg {
+	width: 100%;
+	max-width: 720px;
+	height: auto;
+	display: block;
+	margin-bottom: 1rem;
+}
+.ariasesu-events-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+/* Full RTL Support (Persian / Arabic / Hebrew) */
+body.rtl .ariasesu-wrap,
+[dir="rtl"] .ariasesu-wrap {
+	direction: rtl;
+	text-align: right;
+}
+
+body.rtl .ariasesu-card-head,
+body.rtl .ariasesu-score-container,
+body.rtl .ariasesu-hero,
+body.rtl .ariasesu-actions,
+body.rtl .ariasesu-dw-header {
+	direction: rtl;
+}
+
+body.rtl .ariasesu-card-body .form-table th {
+	text-align: right;
+	padding-left: 10px;
+	padding-right: 0;
+}
+
+body.rtl .ariasesu-score-recs {
+	padding-left: 0;
+	padding-right: 1.2rem;
+}
+
+body.rtl .ariasesu-wizard-actions,
+body.rtl .ariasesu-dw-status-col {
+	text-align: right;
+}
+
+body.rtl .ariasesu-dw-rec {
+	border-right: 3px solid #ffba00;
+	border-left: none;
+}
+
+body:not(.rtl) .ariasesu-dw-rec {
+	border-left: 3px solid #ffba00;
+	border-right: none;
+}
+
+body.rtl .ariasesu-report-pre,
+body.rtl .ariasesu-wrap code,
+body.rtl .ariasesu-wrap textarea.code {
+	direction: ltr;
+	text-align: left;
+	unicode-bidi: isolate;
+}
+
+

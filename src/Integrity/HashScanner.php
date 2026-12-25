@@ -54,11 +54,14 @@ final class HashScanner
         foreach ($coreFiles as $rel) {
             $p = $root . $rel;
             if (is_readable($p)) {
-                $out[] = [
-                    'path' => $rel,
-                    'sha256' => hash_file('sha256', $p),
-                    'component' => 'core',
-                ];
+                $sha = hash_file('sha256', $p);
+                if ($sha !== false) {
+                    $out[] = [
+                        'path' => $rel,
+                        'sha256' => $sha,
+                        'component' => 'core',
+                    ];
+                }
             }
         }
         $plugins = glob(WP_PLUGIN_DIR . '/*/*.php') ?: [];
@@ -66,10 +69,14 @@ final class HashScanner
             if (! is_readable($p)) {
                 continue;
             }
+            $sha = hash_file('sha256', $p);
+            if ($sha === false) {
+                continue;
+            }
             $rel = self::relativePath($p);
             $out[] = [
                 'path' => $rel,
-                'sha256' => hash_file('sha256', $p),
+                'sha256' => $sha,
                 'component' => 'plugin',
             ];
         }
@@ -78,10 +85,14 @@ final class HashScanner
             if (! is_readable($p)) {
                 continue;
             }
+            $sha = hash_file('sha256', $p);
+            if ($sha === false) {
+                continue;
+            }
             $rel = self::relativePath($p);
             $out[] = [
                 'path' => $rel,
-                'sha256' => hash_file('sha256', $p),
+                'sha256' => $sha,
                 'component' => 'theme',
             ];
         }
@@ -91,9 +102,18 @@ final class HashScanner
 
     private static function relativePath(string $absolute): string
     {
-        $base = wp_normalize_path(ABSPATH);
         $path = wp_normalize_path($absolute);
+        $bases = [
+            wp_normalize_path(trailingslashit(ABSPATH)) => '',
+            wp_normalize_path(trailingslashit(WP_PLUGIN_DIR)) => 'wp-content/plugins/',
+            wp_normalize_path(trailingslashit(get_theme_root())) => 'wp-content/themes/',
+        ];
+        foreach ($bases as $base => $prefix) {
+            if ($base !== '' && stripos($path, $base) === 0) {
+                return $prefix . ltrim(substr($path, strlen($base)), '/');
+            }
+        }
 
-        return ltrim(str_replace($base, '', $path), '/');
+        return basename($path);
     }
 }

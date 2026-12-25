@@ -22,13 +22,21 @@ final class LegacyMigration
         if (get_option(self::MIGRATED_FLAG, false)) {
             return;
         }
+        if (get_transient('ariasesu_migration_lock')) {
+            return;
+        }
+        set_transient('ariasesu_migration_lock', '1', 60);
 
-        self::migrateOptions();
-        self::migrateTables();
-        self::migrateCronHooks();
-        self::migrateTransients();
+        try {
+            self::migrateOptions();
+            self::migrateTables();
+            self::migrateCronHooks();
+            self::migrateTransients();
 
-        update_option(self::MIGRATED_FLAG, '1', false);
+            update_option(self::MIGRATED_FLAG, '1', false);
+        } finally {
+            delete_transient('ariasesu_migration_lock');
+        }
     }
 
     private static function migrateOptions(): void
@@ -87,8 +95,11 @@ final class LegacyMigration
             if ($value === null) {
                 continue;
             }
-            if (get_option($new, null) === null) {
-                update_option($new, $value, false);
+            $existingNew = get_option($new, null);
+            if ($existingNew === null) {
+                if (! update_option($new, $value, false) && get_option($new, null) === null) {
+                    continue;
+                }
             }
             delete_option($old);
         }
@@ -102,9 +113,9 @@ final class LegacyMigration
             $oldTable = Tables::prefixed($oldSuffix);
             $newTable = Tables::prefixed($newSuffix);
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $oldExists = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $oldTable));
+            $oldExists = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($oldTable)));
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $newExists = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $newTable));
+            $newExists = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($newTable)));
             if ($oldExists === $oldTable && $newExists !== $newTable) {
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
                 $wpdb->query(

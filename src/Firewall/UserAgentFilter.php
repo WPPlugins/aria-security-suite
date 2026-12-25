@@ -21,7 +21,8 @@ final class UserAgentFilter
 
     public static function register(): void
     {
-        add_action('plugins_loaded', [self::class, 'maybeBlock'], 1);
+        // Hook at priority 2 so this runs after Plugin::boot() (which itself runs at plugins_loaded priority 1).
+        add_action('plugins_loaded', [self::class, 'maybeBlock'], 2);
         add_action('login_init', [self::class, 'maybeBlock'], 0);
         add_action('ariasesu_cron_sync', [self::class, 'syncRules'], 12);
     }
@@ -32,6 +33,9 @@ final class UserAgentFilter
             return;
         }
         if (! Options::isConfigured() || ! Options::userAgentFilterEnabled()) {
+            return;
+        }
+        if (IpAccessList::isAllowlisted()) {
             return;
         }
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized

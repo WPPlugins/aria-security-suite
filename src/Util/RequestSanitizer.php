@@ -81,6 +81,14 @@ final class RequestSanitizer
      */
     public static function countryCode(array $server): string
     {
+        $trusted = \AriaSecuritySuite\Settings\Options::getTrustedProxyHeaders();
+        if (! in_array('HTTP_CF_CONNECTING_IP', $trusted, true)) {
+            return '';
+        }
+        $remote = self::remoteAddr($server);
+        if ($remote !== '' && ! \AriaSecuritySuite\Firewall\TrustedProxySync::isTrustedRemoteAddr($remote)) {
+            return '';
+        }
         $code = strtoupper(self::serverString($server, 'HTTP_CF_IPCOUNTRY'));
         if (strlen($code) === 2 && ctype_alpha($code)) {
             return $code;
@@ -127,7 +135,8 @@ final class RequestSanitizer
     {
         $out = [];
         foreach ($headers as $header) {
-            $key = strtoupper(preg_replace('/[^A-Z0-9_]/', '', sanitize_text_field($header)) ?: '');
+            $upper = strtoupper(sanitize_text_field($header));
+            $key = preg_replace('/[^A-Z0-9_]/', '', $upper) ?: '';
             if ($key === '') {
                 continue;
             }
@@ -136,6 +145,6 @@ final class RequestSanitizer
             }
         }
 
-        return $out !== [] ? array_values(array_unique($out)) : ['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR'];
+        return $out !== [] ? array_values(array_unique($out)) : ['REMOTE_ADDR'];
     }
 }

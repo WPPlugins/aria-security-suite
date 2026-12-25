@@ -10,6 +10,9 @@ if (! defined('ABSPATH')) {
 
 final class PhpExecutionBlocker
 {
+    private const MARKER_START = '# BEGIN Aria Security Suite PHP Blocker';
+    private const MARKER_END = '# END Aria Security Suite PHP Blocker';
+
     public static function register(): void
     {
         add_action('admin_init', [self::class, 'enforceProtection']);
@@ -17,9 +20,7 @@ final class PhpExecutionBlocker
 
     public static function enforceProtection(): void
     {
-        if (! (bool) get_option('ariasesu_block_php_uploads', false)) {
-            return;
-        }
+        $enabled = (bool) get_option('ariasesu_block_php_uploads', false);
 
         $uploadDir = wp_get_upload_dir();
         if (isset($uploadDir['error']) && $uploadDir['error'] !== false) {
@@ -27,25 +28,71 @@ final class PhpExecutionBlocker
         }
 
         $baseDir = $uploadDir['basedir'];
-
         $htaccessPath = $baseDir . '/.htaccess';
-        if (! file_exists($htaccessPath)) {
-            $content = "<Files *.php>\nDeny from all\n</Files>\n";
-            @file_put_contents($htaccessPath, $content);
+        $webconfigPath = $baseDir . '/web.config';
+
+        if (! $enabled) {
+            self::removeManagedRules($htaccessPath, $webconfigPath);
+
+            return;
         }
 
-        $webconfigPath = $baseDir . '/web.config';
+        $block = self::MARKER_START . "\n"
+            . "<FilesMatch \"\\.(?i:php[0-9]?|phtml|phar)$\">\n"
+            . "  <IfModule mod_authz_core.c>\n"
+            . "    Require all denied\n"
+            . "  </IfModule>\n"
+            . "  <IfModule !mod_authz_core.c>\n"
+            . "    Order allow,deny\n"
+            . "    Deny from all\n"
+            . "  </IfModule>\n"
+            . "</FilesMatch>\n"
+            . self::MARKER_END . "\n";
+
+        if (! file_exists($htaccessPath)) {
+            @file_put_contents($htaccessPath, $block);
+        } else {
+            $existing = @file_get_contents($htaccessPath);
+            if (is_string($existing) && strpos($existing, self::MARKER_START) === false) {
+                @file_put_contents($htaccessPath, rtrim($existing) . "\n\n" . $block);
+            }
+        }
+
         if (! file_exists($webconfigPath)) {
-            $content = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-            $content .= '<configuration>' . "\n";
-            $content .= '  <system.webServer>' . "\n";
-            $content .= '    <handlers>' . "\n";
-            $content .= '      <clear />' . "\n";
-            $content .= '      <add name="StaticFile" path="*" verb="*" modules="StaticFileModule,DefaultDocumentModule,DirectoryListingModule" resourceType="Either" requireAccess="Read" />' . "\n";
-            $content .= '    </handlers>' . "\n";
-            $content .= '  </system.webServer>' . "\n";
-            $content .= '</configuration>';
+            $content = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+                . "<!-- Aria Security Suite PHP Blocker -->\n"
+                . '<configuration>' . "\n"
+                . '  <system.webServer>' . "\n"
+                . '    <handlers>' . "\n"
+                . '      <clear />' . "\n"
+                . '      <add name="StaticFile" path="*" verb="*" modules="StaticFileModule,DefaultDocumentModule,DirectoryListingModule" resourceType="Either" requireAccess="Read" />' . "\n"
+                . '    </handlers>' . "\n"
+                . '  </system.webServer>' . "\n"
+                . '</configuration>';
             @file_put_contents($webconfigPath, $content);
+        }
+    }
+
+    private static function removeManagedRules(string $htaccessPath, string $webconfigPath): void
+    {
+        if (file_exists($htaccessPath)) {
+            $existing = @file_get_contents($htaccessPath);
+            if (is_string($existing) && strpos($existing, self::MARKER_START) !== false) {
+                $pattern = '/' . preg_quote(self::MARKER_START, '/') . '.*?' . preg_quote(self::MARKER_END, '/') . '\r?\n?/s';
+                $cleaned = trim((string) preg_replace($pattern, '', $existing));
+                if ($cleaned === '') {
+                    @unlink($htaccessPath);
+                } else {
+                    @file_put_contents($htaccessPath, $cleaned . "\n");
+                }
+            }
+        }
+
+        if (file_exists($webconfigPath)) {
+            $existing = @file_get_contents($webconfigPath);
+            if (is_string($existing) && strpos($existing, '<!-- Aria Security Suite PHP Blocker -->') !== false) {
+                @unlink($webconfigPath);
+            }
         }
     }
 }

@@ -27,6 +27,7 @@ final class EndpointRateLimit
         add_filter('preprocess_comment', [self::class, 'onComment'], 5);
         add_action('lostpassword_post', [self::class, 'onLostPassword'], 5, 2);
         add_filter('xmlrpc_enabled', [self::class, 'onXmlrpcGate'], 5);
+        add_action('init', [self::class, 'onXmlrpcRequest'], -4);
     }
 
     /**
@@ -41,8 +42,8 @@ final class EndpointRateLimit
         if (is_user_logged_in() || IpAccessList::isAllowlisted()) {
             return $result;
         }
-        $route = $request instanceof \WP_REST_Request ? $request->get_route() : '';
-        if (strpos((string) $route, '/aria-security-suite/') !== false) {
+        $route = $request instanceof \WP_REST_Request ? (string) $request->get_route() : '';
+        if (strpos($route, '/aria-security-suite/') === 0) {
             return $result;
         }
         if (self::limited('rest')) {
@@ -83,12 +84,31 @@ final class EndpointRateLimit
         }
     }
 
+    public static function onXmlrpcRequest(): void
+    {
+        if (! defined('XMLRPC_REQUEST') || ! XMLRPC_REQUEST) {
+            return;
+        }
+        if (IpAccessList::isAllowlisted()) {
+            return;
+        }
+        if (self::limited('xmlrpc')) {
+            status_header(429);
+            nocache_headers();
+            echo esc_html__('Too many XML-RPC requests.', 'aria-security-suite');
+            exit;
+        }
+    }
+
     /**
      * @param bool $enabled
      */
     public static function onXmlrpcGate($enabled)
     {
         if (! $enabled || IpAccessList::isAllowlisted()) {
+            return $enabled;
+        }
+        if (defined('XMLRPC_REQUEST') && XMLRPC_REQUEST) {
             return $enabled;
         }
         if (self::limited('xmlrpc')) {

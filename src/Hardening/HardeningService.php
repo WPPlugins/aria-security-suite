@@ -20,8 +20,13 @@ final class HardeningService
         if (Options::hardeningFileEditorEnabled() && ! defined('DISALLOW_FILE_EDIT')) {
             define('DISALLOW_FILE_EDIT', true);
         }
-        if (Options::hardeningForceSslEnabled() && ! defined('FORCE_SSL_ADMIN')) {
-            define('FORCE_SSL_ADMIN', true);
+        if (Options::hardeningForceSslEnabled()) {
+            if (! defined('FORCE_SSL_ADMIN')) {
+                define('FORCE_SSL_ADMIN', true);
+            }
+            if (function_exists('force_ssl_admin')) {
+                force_ssl_admin(true);
+            }
         }
     }
 
@@ -127,12 +132,15 @@ final class HardeningService
         }
         if ($route === '' && isset($_SERVER['REQUEST_URI'])) {
             $uri = sanitize_text_field((string) wp_unslash($_SERVER['REQUEST_URI']));
+            $pathOnly = wp_parse_url($uri, PHP_URL_PATH);
+            $pathOnly = is_string($pathOnly) ? $pathOnly : '';
             $prefix = '/' . rest_get_url_prefix() . '/';
-            $pos = strpos($uri, $prefix);
+            $pos = strpos($pathOnly, $prefix);
             if ($pos !== false) {
-                $route = substr($uri, $pos + strlen($prefix) - 1);
+                $route = substr($pathOnly, $pos + strlen($prefix) - 1);
             }
         }
+        $route = '/' . ltrim($route, '/');
         $allowed = apply_filters('ariasesu_anonymous_rest_prefixes', [
             '/oembed/',
             '/contact-form-7/',
@@ -143,7 +151,8 @@ final class HardeningService
             '/wc-store/',
         ]);
         foreach ($allowed as $prefix) {
-            if ($prefix !== '' && strpos($route, (string) $prefix) !== false) {
+            $prefix = (string) $prefix;
+            if ($prefix !== '' && strpos($route, $prefix) === 0) {
                 return $result;
             }
         }

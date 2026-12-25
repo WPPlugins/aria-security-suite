@@ -28,29 +28,6 @@ final class RemoteLogger
     {
         $ip = \AriaSecuritySuite\Ip\ClientIp::get();
         EventsRepository::insert($type, $level, $ip, $message, $context, false);
-        self::enqueueLocal([
-            'ts' => time(),
-            'level' => $level,
-            'type' => $type,
-            'message' => $message,
-            'context' => $context ?? new \stdClass(),
-        ]);
-    }
-
-    /**
-     * @param array<string, mixed> $event
-     */
-    private static function enqueueLocal(array $event): void
-    {
-        $q = get_option(self::QUEUE_OPTION, []);
-        if (! is_array($q)) {
-            $q = [];
-        }
-        $q[] = $event;
-        if (count($q) > 200) {
-            $q = array_slice($q, -200);
-        }
-        update_option(self::QUEUE_OPTION, $q, false);
     }
 
     public static function flushQueue(): void
@@ -58,21 +35,19 @@ final class RemoteLogger
         if (! Options::isConfigured()) {
             return;
         }
+        // Drain any legacy option queue entries from older plugin versions once.
         $q = get_option(self::QUEUE_OPTION, []);
-        if (! is_array($q) || $q === []) {
-            self::syncTableEvents();
-
-            return;
-        }
-
-        $client = new Client();
-        $batch = array_splice($q, 0, 50);
-        update_option(self::QUEUE_OPTION, $q, false);
-
-        $res = $client->postJson('/v1/log/ingest', ['events' => $batch]);
-        if (! $res['ok']) {
-            $merged = array_merge($batch, is_array($q) ? $q : []);
-            update_option(self::QUEUE_OPTION, $merged, false);
+        if (is_array($q) && $q !== []) {
+            $client = new Client();
+            $batch = array_splice($q, 0, 50);
+            $res = $client->postJson('/v1/log/ingest', ['events' => $batch]);
+            if ($res['ok']) {
+                if ($q === []) {
+                    delete_option(self::QUEUE_OPTION);
+                } else {
+                    update_option(self::QUEUE_OPTION, $q, false);
+                }
+            }
         }
 
         self::syncTableEvents();

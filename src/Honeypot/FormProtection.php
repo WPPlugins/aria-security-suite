@@ -30,7 +30,8 @@ final class FormProtection
         add_filter('registration_errors', [self::class, 'checkRegistrationHoneypot'], 10, 3);
 
         // Contact Form 7 Support
-        add_action('wpcf7_before_send_mail', [self::class, 'checkCf7Honeypot']);
+        add_filter('wpcf7_form_elements', [self::class, 'appendCf7Honeypot']);
+        add_action('wpcf7_before_send_mail', [self::class, 'checkCf7Honeypot'], 10, 3);
     }
 
     public static function enqueueStyles(): void
@@ -82,17 +83,29 @@ final class FormProtection
         return $errors;
     }
 
-    public static function checkCf7Honeypot($contact_form): void
+    public static function appendCf7Honeypot(string $html): string
     {
         $name = self::getFieldName();
+        $field = '<p class="ariasesu-hp-form"><label>'
+            . esc_html__('Leave this field empty:', 'aria-security-suite')
+            . ' <input type="text" name="' . esc_attr($name) . '" value="" tabindex="-1" autocomplete="off" /></label></p>';
+
+        return $html . $field;
+    }
+
+    /**
+     * @param mixed $contact_form
+     * @param bool  $abort
+     * @param mixed $submission
+     */
+    public static function checkCf7Honeypot($contact_form, &$abort = false, $submission = null): void
+    {
+        unset($contact_form, $submission);
+        $name = self::getFieldName();
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
-        if (isset($_POST[$name]) && $_POST[$name] !== '') {
+        if (isset($_POST[$name]) && (string) wp_unslash($_POST[$name]) !== '') {
             self::logSpamAttempt();
-            $submission = \WPCF7_Submission::get_instance();
-            if ($submission) {
-                // Abort email sending
-                $contact_form->skip_mail = true;
-            }
+            $abort = true;
         }
     }
 

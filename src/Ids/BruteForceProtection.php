@@ -9,38 +9,20 @@ if (! defined('ABSPATH')) {
 }
 
 use AriaSecuritySuite\Api\Client;
+use AriaSecuritySuite\Firewall\IpAccessList;
 use AriaSecuritySuite\Ip\ClientIp;
 use AriaSecuritySuite\Logging\RemoteLogger;
 use AriaSecuritySuite\Reporting\WebhookNotifier;
 use AriaSecuritySuite\Settings\Options;
+use AriaSecuritySuite\Util\IpMatcher;
 
 final class BruteForceProtection
 {
     public static function register(): void
     {
-        add_filter('pre_authenticate', [self::class, 'preAuthBan'], 5, 3);
         add_filter('authenticate', [self::class, 'checkGlobalBan'], 5, 3);
-        add_filter('authenticate', [self::class, 'rateLimitLogin'], 30, 3);
+        add_filter('authenticate', [self::class, 'rateLimitLogin'], 10, 3);
         add_action('wp_login_failed', [self::class, 'onLoginFailed']);
-    }
-
-    /**
-     * @param mixed $user
-     * @param string $username
-     * @param string $password
-     * @return mixed
-     */
-    public static function preAuthBan($user, $username, $password)
-    {
-        unset($username, $password);
-        if ($user instanceof \WP_Error) {
-            return $user;
-        }
-        if (self::ipBanned(ClientIp::get())) {
-            return new \WP_Error('ariasesu_banned', __('Access denied.', 'aria-security-suite'));
-        }
-
-        return $user;
     }
 
     /**
@@ -51,10 +33,15 @@ final class BruteForceProtection
      */
     public static function checkGlobalBan($user, $username, $password)
     {
+        unset($username, $password);
         if ($user instanceof \WP_Error) {
             return $user;
         }
-        if (self::ipBanned(ClientIp::get())) {
+        $ip = ClientIp::get();
+        if (IpAccessList::isAllowlisted($ip)) {
+            return $user;
+        }
+        if (self::ipBanned($ip)) {
             return new \WP_Error('ariasesu_banned', __('Access denied.', 'aria-security-suite'));
         }
 
@@ -69,6 +56,7 @@ final class BruteForceProtection
      */
     public static function rateLimitLogin($user, $username, $password)
     {
+        unset($password);
         if ($user instanceof \WP_Error) {
             return $user;
         }
@@ -76,14 +64,17 @@ final class BruteForceProtection
             return $user;
         }
         $ip = ClientIp::get();
+        if (IpAccessList::isAllowlisted($ip)) {
+            return $user;
+        }
         $risk = self::intelRisk($ip);
-        $bucket = 'login_' . hash('sha256', $ip . '|' . strtolower((string) $username));
-        if (RateLimiter::isLimited($bucket, $risk)) {
+        $userBucket = self::userBucket($ip, (string) $username);
+        $ipBucket = self::ipBucket($ip);
+        if (RateLimiter::isLimited($userBucket, $risk) || RateLimiter::isLimited($ipBucket, max($risk, 40))) {
             RemoteLogger::log('login_rate_limited', 'warning', 'Login rate limited', ['ip' => $ip]);
 
             return new \WP_Error('ariasesu_ratelimit', __('Too many attempts. Try again later.', 'aria-security-suite'));
         }
-        RateLimiter::hit($bucket, $risk);
 
         return $user;
     }
@@ -91,6 +82,18 @@ final class BruteForceProtection
     public static function onLoginFailed(string $username): void
     {
         $ip = ClientIp::get();
+        if (! IpAccessList::isAllowlisted($ip)) {
+            $risk = self::intelRisk($ip);
+            $userBucket = self::userBucket($ip, $username);
+            $ipBucket = self::ipBucket($ip);
+            RateLimiter::hit($userBucket, $risk);
+            RateLimiter::hit($ipBucket, max($risk, 40));
+
+            if (RateLimiter::isLimited($userBucket, $risk) || RateLimiter::isLimited($ipBucket, max($risk, 40))) {
+                do_action('ariasesu_ip_banned', $ip, 'brute_force');
+            }
+        }
+
         RemoteLogger::log('login_failed', 'notice', 'Failed login', ['user' => $username, 'ip' => $ip]);
         $client = new Client();
         if (Options::isConfigured()) {
@@ -103,54 +106,48 @@ final class BruteForceProtection
         WebhookNotifier::maybeAlert('high', 'Brute force attempt', ['ip' => $ip, 'user' => $username]);
     }
 
+    private static function userBucket(string $ip, string $username): string
+    {
+        return 'login_' . hash('sha256', $ip . '|' . strtolower($username));
+    }
+
+    private static function ipBucket(string $ip): string
+    {
+        return 'login_ip_' . hash('sha256', $ip);
+    }
+
     private static function ipBanned(string $ip): bool
     {
         $list = get_option('ariasesu_global_bans', []);
         if (! is_array($list)) {
             return false;
         }
+        $now = time();
         foreach ($list as $entry) {
             if (! is_array($entry)) {
                 continue;
             }
+            $expires = $entry['expires_at'] ?? null;
+            if (is_numeric($expires) && (int) $expires > 0 && (int) $expires <= $now) {
+                continue;
+            }
+            if (is_string($expires) && $expires !== '' && ! is_numeric($expires)) {
+                $ts = strtotime($expires);
+                if ($ts !== false && $ts <= $now) {
+                    continue;
+                }
+            }
             $eip = (string) ($entry['ip'] ?? '');
             $cidr = (string) ($entry['cidr'] ?? '');
-            if ($eip !== '' && $eip === $ip) {
+            if ($eip !== '' && IpMatcher::matches($ip, [$eip])) {
                 return true;
             }
-            if ($cidr !== '' && self::ipInCidr($ip, $cidr)) {
+            if ($cidr !== '' && IpMatcher::ipInCidr($ip, $cidr)) {
                 return true;
             }
         }
 
         return false;
-    }
-
-    private static function ipInCidr(string $ip, string $cidr): bool
-    {
-        if (strpos($cidr, '/') === false) {
-            return false;
-        }
-        [$subnet, $mask] = explode('/', $cidr, 2);
-        $mask = (int) $mask;
-        $ipBin = @inet_pton($ip);
-        $subBin = @inet_pton($subnet);
-        if ($ipBin === false || $subBin === false || strlen($ipBin) !== strlen($subBin)) {
-            return false;
-        }
-        $bytes = (int) floor($mask / 8);
-        $bits = $mask % 8;
-        for ($i = 0; $i < $bytes; $i++) {
-            if ($ipBin[$i] !== $subBin[$i]) {
-                return false;
-            }
-        }
-        if ($bits === 0) {
-            return true;
-        }
-        $maskByte = chr((0xFF << (8 - $bits)) & 0xFF);
-
-        return ($ipBin[$bytes] & $maskByte) === ($subBin[$bytes] & $maskByte);
     }
 
     private static function intelRisk(string $ip): int

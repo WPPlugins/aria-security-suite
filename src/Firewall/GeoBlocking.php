@@ -9,6 +9,7 @@ if (! defined('ABSPATH')) {
 }
 
 use AriaSecuritySuite\Ip\ClientIp;
+use AriaSecuritySuite\Logging\RemoteLogger;
 use AriaSecuritySuite\Settings\Options;
 use AriaSecuritySuite\Util\RequestSanitizer;
 
@@ -16,11 +17,67 @@ final class GeoBlocking
 {
     public static function register(): void
     {
-        if (Options::getGeoMode() === 'off') {
-            return;
+        if (Options::getGeoMode() !== 'off') {
+            add_action('init', [self::class, 'interceptRequest'], 1);
+        }
+        if (Options::getGeoLoginCountries() !== []) {
+            add_action('login_init', [self::class, 'interceptLogin'], 1);
+            add_filter('authenticate', [self::class, 'filterLoginAuth'], 8, 3);
+        }
+    }
+
+    public static function interceptLogin(): void
+    {
+        if (self::isLoginGeoBlocked()) {
+            wp_die(
+                esc_html__('Login is not permitted from your country.', 'aria-security-suite'),
+                esc_html__('Login Restricted', 'aria-security-suite'),
+                ['response' => 403]
+            );
+        }
+    }
+
+    /**
+     * @param mixed $user
+     * @return mixed
+     */
+    public static function filterLoginAuth($user, $username, $password)
+    {
+        unset($username, $password);
+        if ($user instanceof \WP_Error) {
+            return $user;
+        }
+        if (self::isLoginGeoBlocked()) {
+            return new \WP_Error('ariasesu_geo_login', __('Login is not permitted from your country.', 'aria-security-suite'));
         }
 
-        add_action('init', [self::class, 'interceptRequest'], 1);
+        return $user;
+    }
+
+    public static function isLoginGeoBlocked(): bool
+    {
+        $allowed = Options::getGeoLoginCountries();
+        if ($allowed === [] || IpAccessList::isAllowlisted()) {
+            return false;
+        }
+        $ip = ClientIp::get();
+        if ($ip === '127.0.0.1' || $ip === '::1' || $ip === '0.0.0.0') {
+            return false;
+        }
+        $country = self::getCountryCode($ip);
+        if ($country === '') {
+            return false;
+        }
+        if (! in_array($country, $allowed, true)) {
+            RemoteLogger::log('geo_login_blocked', 'warning', 'Login blocked by Geo-Login restriction', [
+                'ip' => $ip,
+                'country' => $country,
+            ]);
+
+            return true;
+        }
+
+        return false;
     }
 
     public static function interceptRequest(): void
@@ -78,12 +135,18 @@ final class GeoBlocking
         $cacheKey = 'ariasesu_geo_' . md5($ip);
         $cached = get_transient($cacheKey);
         if (is_string($cached) && $cached !== '') {
-            return $cached;
+            return $cached === 'NONE' ? '' : $cached;
         }
 
-        $url = 'http://ip-api.com/json/' . rawurlencode($ip) . '?fields=countryCode';
-        $response = wp_remote_get($url, ['timeout' => 2]);
+        $url = (string) apply_filters(
+            'ariasesu_geo_lookup_url',
+            'http://ip-api.com/json/' . rawurlencode($ip) . '?fields=countryCode',
+            $ip
+        );
+        $response = wp_safe_remote_get($url, ['timeout' => 2, 'redirection' => 0]);
         if (is_wp_error($response)) {
+            set_transient($cacheKey, 'NONE', 10 * MINUTE_IN_SECONDS);
+
             return '';
         }
 
@@ -91,10 +154,14 @@ final class GeoBlocking
         $data = json_decode($body, true);
         if (is_array($data) && isset($data['countryCode'])) {
             $code = strtoupper((string) $data['countryCode']);
-            set_transient($cacheKey, $code, DAY_IN_SECONDS);
+            if (preg_match('/^[A-Z]{2}$/', $code)) {
+                set_transient($cacheKey, $code, DAY_IN_SECONDS);
 
-            return $code;
+                return $code;
+            }
         }
+
+        set_transient($cacheKey, 'NONE', 10 * MINUTE_IN_SECONDS);
 
         return '';
     }

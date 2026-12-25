@@ -8,6 +8,10 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
+use AriaSecuritySuite\Backup\LocalBackup;
+use AriaSecuritySuite\Firewall\TrustedProxySync;
+use AriaSecuritySuite\Hardening\EnvironmentAudit;
+use AriaSecuritySuite\Headers\CspReports;
 use AriaSecuritySuite\Integrity\Quarantine;
 use AriaSecuritySuite\Reporting\EmailDigest;
 use AriaSecuritySuite\Settings\Options;
@@ -18,8 +22,17 @@ final class FeatureScreens
     public static function saveWaf(): void
     {
         Options::setLocalWafEnabled(! empty($_POST['ariasesu_local_waf']));
+        Options::setWafMode(isset($_POST['ariasesu_waf_mode']) ? sanitize_key((string) wp_unslash($_POST['ariasesu_waf_mode'])) : 'block');
         Options::setWafChallengeEnabled(! empty($_POST['ariasesu_waf_challenge']));
+        Options::setPowDifficulty(isset($_POST['ariasesu_pow_difficulty']) ? (int) $_POST['ariasesu_pow_difficulty'] : 3);
+        Options::setUploadScannerEnabled(! empty($_POST['ariasesu_upload_scanner']));
+        Options::setNotFoundMonitorEnabled(! empty($_POST['ariasesu_404_monitor']));
+        Options::setNotFoundThreshold(isset($_POST['ariasesu_404_threshold']) ? (int) $_POST['ariasesu_404_threshold'] : 20);
+        Options::setNotFoundBanMinutes(isset($_POST['ariasesu_404_ban_minutes']) ? (int) $_POST['ariasesu_404_ban_minutes'] : 60);
         Options::setBlockPhpUploadsEnabled(! empty($_POST['ariasesu_block_php_uploads']));
+        $proxyCidrs = isset($_POST['ariasesu_trusted_proxy_cidrs']) ? sanitize_textarea_field((string) wp_unslash($_POST['ariasesu_trusted_proxy_cidrs'])) : '';
+        Options::setTrustedProxyCidrs(IpMatcher::parseList($proxyCidrs));
+        Options::setSyncCloudflareIpsEnabled(! empty($_POST['ariasesu_sync_cf_ips']));
         Options::setCloudflareIntegrationEnabled(! empty($_POST['ariasesu_cf_integration']));
         Options::setCloudflareZoneId(isset($_POST['ariasesu_cf_zone_id']) ? sanitize_text_field((string) wp_unslash($_POST['ariasesu_cf_zone_id'])) : '');
         $token = isset($_POST['ariasesu_cf_api_token']) ? sanitize_text_field((string) wp_unslash($_POST['ariasesu_cf_api_token'])) : '';
@@ -30,6 +43,8 @@ final class FeatureScreens
         Options::setGeoMode($mode);
         $countries = isset($_POST['ariasesu_geo_countries']) ? sanitize_text_field((string) wp_unslash($_POST['ariasesu_geo_countries'])) : '';
         Options::setGeoCountries(array_filter(array_map('trim', explode(',', $countries))));
+        $geoLogin = isset($_POST['ariasesu_geo_login_countries']) ? sanitize_text_field((string) wp_unslash($_POST['ariasesu_geo_login_countries'])) : '';
+        Options::setGeoLoginCountries(array_filter(array_map('trim', explode(',', $geoLogin))));
         $allow = isset($_POST['ariasesu_ip_allowlist']) ? sanitize_textarea_field((string) wp_unslash($_POST['ariasesu_ip_allowlist'])) : '';
         $block = isset($_POST['ariasesu_ip_blocklist']) ? sanitize_textarea_field((string) wp_unslash($_POST['ariasesu_ip_blocklist'])) : '';
         Options::setIpAllowlist(IpMatcher::parseList($allow));
@@ -44,6 +59,7 @@ final class FeatureScreens
         Options::setHideLoginEnabled(! empty($_POST['ariasesu_hide_login']));
         Options::setHideLoginSlug(isset($_POST['ariasesu_hide_login_slug']) ? sanitize_title((string) wp_unslash($_POST['ariasesu_hide_login_slug'])) : Options::getHideLoginSlug());
         Options::setMagicLinkEnabled(! empty($_POST['ariasesu_magic_link']));
+        Options::setPasskeysEnabled(! empty($_POST['ariasesu_passkeys']));
         $xml = isset($_POST['ariasesu_xmlrpc_mode']) ? sanitize_key((string) wp_unslash($_POST['ariasesu_xmlrpc_mode'])) : 'off';
         Options::setXmlrpcMode($xml);
         Options::setLoginAlertsEnabled(! empty($_POST['ariasesu_login_alerts']));
@@ -57,6 +73,8 @@ final class FeatureScreens
         Options::setPasswordPolicyEnabled(! empty($_POST['ariasesu_password_policy']));
         Options::setPasswordMinLength(isset($_POST['ariasesu_password_min']) ? (int) $_POST['ariasesu_password_min'] : 10);
         Options::setHibpEnabled(! empty($_POST['ariasesu_hibp']));
+        Options::setMaxSessions(isset($_POST['ariasesu_max_sessions']) ? (int) $_POST['ariasesu_max_sessions'] : 0);
+        Options::setIdleTimeoutMinutes(isset($_POST['ariasesu_idle_timeout_minutes']) ? (int) $_POST['ariasesu_idle_timeout_minutes'] : 0);
     }
 
     public static function saveHardening(): void
@@ -69,6 +87,7 @@ final class FeatureScreens
         Options::setHardeningSecureCookiesEnabled(! empty($_POST['ariasesu_secure_cookies']));
         Options::setHstsEnabled(! empty($_POST['ariasesu_hsts']));
         Options::setHstsMaxAge(isset($_POST['ariasesu_hsts_max']) ? (int) $_POST['ariasesu_hsts_max'] : 15552000);
+        Options::setCspReportOnlyEnabled(! empty($_POST['ariasesu_csp_report_only']));
         Options::setReferrerPolicy(isset($_POST['ariasesu_referrer_policy']) ? sanitize_text_field((string) wp_unslash($_POST['ariasesu_referrer_policy'])) : '');
         Options::setPermissionsPolicy(isset($_POST['ariasesu_permissions_policy']) ? sanitize_text_field((string) wp_unslash($_POST['ariasesu_permissions_policy'])) : '');
         Options::setWooProtectionEnabled(! empty($_POST['ariasesu_woo_protection']));
@@ -78,6 +97,7 @@ final class FeatureScreens
     {
         Options::setChecksumEnabled(! empty($_POST['ariasesu_checksum']));
         Options::setAutoQuarantineEnabled(! empty($_POST['ariasesu_auto_quarantine']));
+        Options::setFreeVulnScannerEnabled(! empty($_POST['ariasesu_free_vuln_scanner']));
     }
 
     public static function saveLogs(): void
@@ -88,6 +108,7 @@ final class FeatureScreens
     public static function saveNotify(): void
     {
         Options::setEmailDigestEnabled(! empty($_POST['ariasesu_email_digest']));
+        Options::setAlertCooldown(isset($_POST['ariasesu_alert_cooldown']) ? (int) $_POST['ariasesu_alert_cooldown'] : 300);
         EmailDigest::syncSchedule();
     }
 
@@ -98,12 +119,34 @@ final class FeatureScreens
         echo '<tr><th>' . esc_html__('Standalone rules', 'aria-security-suite') . '</th><td>';
         echo '<label><input type="checkbox" name="ariasesu_local_waf" value="1" ' . checked(Options::localWafEnabled(), true, false) . ' /> ';
         echo esc_html__('Inspect requests locally (SQLi, XSS, traversal, wrappers) without the API', 'aria-security-suite') . '</label></td></tr>';
-        echo '<tr><th>' . esc_html__('JS challenge', 'aria-security-suite') . '</th><td>';
+        $wafMode = Options::getWafMode();
+        echo '<tr><th>' . esc_html__('WAF Mode', 'aria-security-suite') . '</th><td>';
+        echo '<label><input type="radio" name="ariasesu_waf_mode" value="block" ' . checked($wafMode, 'block', false) . ' /> ' . esc_html__('Block / Challenge (Active Protection)', 'aria-security-suite') . '</label><br />';
+        echo '<label><input type="radio" name="ariasesu_waf_mode" value="monitor" ' . checked($wafMode, 'monitor', false) . ' /> ' . esc_html__('Learning / Monitor-Only (Log matches without blocking)', 'aria-security-suite') . '</label>';
+        echo '</td></tr>';
+        echo '<tr><th>' . esc_html__('Proof-of-Work Challenge', 'aria-security-suite') . '</th><td>';
         echo '<label><input type="checkbox" name="ariasesu_waf_challenge" value="1" ' . checked(Options::wafChallengeEnabled(), true, false) . ' /> ';
-        echo esc_html__('Show a browser check instead of an immediate hard block when a rule uses challenge', 'aria-security-suite') . '</label></td></tr>';
+        echo esc_html__('Show a SHA-256 browser Proof-of-Work check before a hard block', 'aria-security-suite') . '</label><br />';
+        echo '<label>' . esc_html__('Difficulty (leading hex zeros, 2–5)', 'aria-security-suite') . ' <input type="number" name="ariasesu_pow_difficulty" min="2" max="5" value="' . esc_attr((string) Options::getPowDifficulty()) . '" /></label></td></tr>';
+        echo '<tr><th>' . esc_html__('Upload Security Scanner', 'aria-security-suite') . '</th><td>';
+        echo '<label><input type="checkbox" name="ariasesu_upload_scanner" value="1" ' . checked(Options::uploadScannerEnabled(), true, false) . ' /> ';
+        echo esc_html__('Block double extensions, MIME spoofing, embedded PHP, and unsafe SVG/XML uploads', 'aria-security-suite') . '</label></td></tr>';
+        echo '<tr><th>' . esc_html__('404 Scanner Auto-Ban', 'aria-security-suite') . '</th><td>';
+        echo '<label><input type="checkbox" name="ariasesu_404_monitor" value="1" ' . checked(Options::notFoundMonitorEnabled(), true, false) . ' /> ';
+        echo esc_html__('Temporarily ban IPs triggering excessive 404 probes', 'aria-security-suite') . '</label><br />';
+        echo '<label>' . esc_html__('Threshold (5 min)', 'aria-security-suite') . ' <input type="number" name="ariasesu_404_threshold" min="5" max="200" value="' . esc_attr((string) Options::getNotFoundThreshold()) . '" /></label> ';
+        echo '<label>' . esc_html__('Ban minutes', 'aria-security-suite') . ' <input type="number" name="ariasesu_404_ban_minutes" min="5" max="10080" value="' . esc_attr((string) Options::getNotFoundBanMinutes()) . '" /></label></td></tr>';
         echo '<tr><th>' . esc_html__('PHP in uploads', 'aria-security-suite') . '</th><td>';
         echo '<label><input type="checkbox" name="ariasesu_block_php_uploads" value="1" ' . checked(Options::blockPhpUploadsEnabled(), true, false) . ' /> ';
         echo esc_html__('Block PHP execution in the uploads directory', 'aria-security-suite') . '</label></td></tr>';
+        echo '<tr><th>' . esc_html__('Trusted Proxy CIDRs', 'aria-security-suite') . '</th><td>';
+        echo '<textarea name="ariasesu_trusted_proxy_cidrs" rows="3" class="large-text code">' . esc_textarea(implode("\n", Options::getTrustedProxyCidrs())) . '</textarea>';
+        echo '<p class="description">' . esc_html__('When set, forwarded IP headers are trusted ONLY when REMOTE_ADDR matches these CIDRs.', 'aria-security-suite') . '</p>';
+        echo '<label><input type="checkbox" name="ariasesu_sync_cf_ips" value="1" ' . checked(Options::syncCloudflareIpsEnabled(), true, false) . ' /> ';
+        echo esc_html__('Sync official Cloudflare IPv4/IPv6 ranges automatically', 'aria-security-suite') . '</label> ';
+        echo '<button type="button" class="button" id="ariasesu-sync-cf-ips">' . esc_html__('Sync Cloudflare IPs now', 'aria-security-suite') . '</button> ';
+        $cfCount = count(TrustedProxySync::getCloudflareCidrs());
+        echo '<span id="ariasesu-sync-cf-result" class="description">' . esc_html(sprintf(__('Cached ranges: %d', 'aria-security-suite'), $cfCount)) . '</span></td></tr>';
         echo '<tr><th>' . esc_html__('Custom rules', 'aria-security-suite') . '</th><td>';
         echo '<textarea name="ariasesu_custom_waf_rules" rows="5" class="large-text code">' . esc_textarea(self::rulesToText(Options::getCustomWafRules())) . '</textarea>';
         echo '<p class="description">' . esc_html__('One per line: type|value|action — type is path_contains, query_contains, or ua_contains. Action is block or challenge.', 'aria-security-suite') . '</p></td></tr>';
@@ -134,6 +177,9 @@ final class FeatureScreens
         echo '<tr><th>' . esc_html__('Country codes', 'aria-security-suite') . '</th><td>';
         echo '<input type="text" name="ariasesu_geo_countries" class="regular-text" value="' . esc_attr(implode(',', Options::getGeoCountries())) . '" />';
         echo '<p class="description">' . esc_html__('ISO codes, comma-separated (e.g. IR,DE,US). Uses CF-IPCountry, then GeoIP, then ip-api.com.', 'aria-security-suite') . '</p></td></tr>';
+        echo '<tr><th>' . esc_html__('Geo-Login Allowed Countries', 'aria-security-suite') . '</th><td>';
+        echo '<input type="text" name="ariasesu_geo_login_countries" class="regular-text" value="' . esc_attr(implode(',', Options::getGeoLoginCountries())) . '" placeholder="e.g. IR,DE" />';
+        echo '<p class="description">' . esc_html__('Optional: restrict wp-login.php only to these countries while keeping the public site open worldwide.', 'aria-security-suite') . '</p></td></tr>';
         echo '</table>';
         AdminUi::cardClose();
 
@@ -161,7 +207,32 @@ final class FeatureScreens
         echo '<tr><th>' . esc_html__('Magic link', 'aria-security-suite') . '</th><td>';
         echo '<label><input type="checkbox" name="ariasesu_magic_link" value="1" ' . checked(Options::magicLinkEnabled(), true, false) . ' /> ';
         echo esc_html__('Allow passwordless email login', 'aria-security-suite') . '</label></td></tr>';
+        echo '<tr><th>' . esc_html__('Passkeys (WebAuthn)', 'aria-security-suite') . '</th><td>';
+        echo '<label><input type="checkbox" name="ariasesu_passkeys" value="1" ' . checked(Options::passkeysEnabled(), true, false) . ' /> ';
+        echo esc_html__('Allow passwordless login via Passkeys / Touch ID / hardware security keys (register in Users → Profile)', 'aria-security-suite') . '</label></td></tr>';
         echo '</table>';
+        AdminUi::cardClose();
+
+        AdminUi::cardOpen(__('Active Lockouts & Temporary Bans', 'aria-security-suite'), 'dismiss');
+        echo '<p><button type="button" class="button" id="ariasesu-lockouts-refresh">' . esc_html__('Load active lockouts', 'aria-security-suite') . '</button></p>';
+        echo '<table class="widefat striped" id="ariasesu-lockouts-table"><thead><tr>';
+        echo '<th>' . esc_html__('IP / Bucket', 'aria-security-suite') . '</th><th>' . esc_html__('Reason / Hits', 'aria-security-suite') . '</th><th>' . esc_html__('Expires', 'aria-security-suite') . '</th><th>' . esc_html__('Actions', 'aria-security-suite') . '</th>';
+        echo '</tr></thead><tbody><tr><td colspan="4">' . esc_html__('Click load to inspect active lockouts.', 'aria-security-suite') . '</td></tr></tbody></table>';
+        AdminUi::cardClose();
+
+        AdminUi::cardOpen(__('Temporary Support Access', 'aria-security-suite'), 'admin-users');
+        echo '<p class="description">' . esc_html__('Generate a time-limited login link with a dedicated temporary user that automatically expires and deletes itself.', 'aria-security-suite') . '</p>';
+        echo '<p>';
+        echo '<select id="ariasesu-temp-role"><option value="administrator">' . esc_html__('Administrator', 'aria-security-suite') . '</option><option value="editor" selected>' . esc_html__('Editor', 'aria-security-suite') . '</option><option value="author">' . esc_html__('Author', 'aria-security-suite') . '</option></select> ';
+        echo '<input type="number" id="ariasesu-temp-hours" min="1" max="168" value="24" style="width:75px;" /> ' . esc_html__('hours', 'aria-security-suite') . ' ';
+        echo '<input type="text" id="ariasesu-temp-note" placeholder="' . esc_attr__('Note (e.g. Support ticket #123)', 'aria-security-suite') . '" /> ';
+        echo '<button type="button" class="button button-primary" id="ariasesu-temp-create">' . esc_html__('Create temporary link', 'aria-security-suite') . '</button> ';
+        echo '<button type="button" class="button" id="ariasesu-temp-refresh">' . esc_html__('Refresh list', 'aria-security-suite') . '</button>';
+        echo '</p>';
+        echo '<div id="ariasesu-temp-created"></div>';
+        echo '<table class="widefat striped" id="ariasesu-temp-table"><thead><tr>';
+        echo '<th>' . esc_html__('Account', 'aria-security-suite') . '</th><th>' . esc_html__('Role', 'aria-security-suite') . '</th><th>' . esc_html__('Note', 'aria-security-suite') . '</th><th>' . esc_html__('Expires', 'aria-security-suite') . '</th><th>' . esc_html__('Uses', 'aria-security-suite') . '</th><th></th>';
+        echo '</tr></thead><tbody><tr><td colspan="6">' . esc_html__('Click Refresh list to view active temporary accounts.', 'aria-security-suite') . '</td></tr></tbody></table>';
         AdminUi::cardClose();
 
         AdminUi::cardOpen(__('XML-RPC, alerts & 2FA policy', 'aria-security-suite'), 'lock');
@@ -194,6 +265,10 @@ final class FeatureScreens
         echo '<label><input type="checkbox" name="ariasesu_hibp" value="1" ' . checked(Options::hibpEnabled(), true, false) . ' /> ';
         echo esc_html__('Reject passwords found in Have I Been Pwned (opt-in, k-anonymity API)', 'aria-security-suite') . '</label>';
         echo '</td></tr>';
+        echo '<tr><th>' . esc_html__('Session Limits & Idle Timeout', 'aria-security-suite') . '</th><td>';
+        echo '<label>' . esc_html__('Max concurrent sessions per user (0 = unlimited)', 'aria-security-suite') . ' <input type="number" name="ariasesu_max_sessions" min="0" max="20" value="' . esc_attr((string) Options::getMaxSessions()) . '" /></label><br />';
+        echo '<label>' . esc_html__('Idle auto-logout timeout in minutes (0 = off, min 5)', 'aria-security-suite') . ' <input type="number" name="ariasesu_idle_timeout_minutes" min="0" max="1440" value="' . esc_attr((string) Options::getIdleTimeoutMinutes()) . '" /></label>';
+        echo '</td></tr>';
         echo '</table>';
         AdminUi::cardClose();
     }
@@ -210,10 +285,40 @@ final class FeatureScreens
         echo '<label><input type="checkbox" name="ariasesu_secure_cookies" value="1" ' . checked(Options::hardeningSecureCookiesEnabled(), true, false) . ' /> ' . esc_html__('Secure auth cookies', 'aria-security-suite') . '</label></td></tr>';
         echo '<tr><th>HSTS</th><td><label><input type="checkbox" name="ariasesu_hsts" value="1" ' . checked(Options::hstsEnabled(), true, false) . ' /> ' . esc_html__('Send Strict-Transport-Security on HTTPS', 'aria-security-suite') . '</label><br />';
         echo '<input type="number" name="ariasesu_hsts_max" value="' . esc_attr((string) Options::getHstsMaxAge()) . '" /> max-age</td></tr>';
+        echo '<tr><th>' . esc_html__('CSP Report-Only Mode', 'aria-security-suite') . '</th><td><label><input type="checkbox" name="ariasesu_csp_report_only" value="1" ' . checked(Options::cspReportOnlyEnabled(), true, false) . ' /> ' . esc_html__('Send Content-Security-Policy-Report-Only and collect violations locally', 'aria-security-suite') . '</label>';
+        echo '<p class="description">' . esc_html__('Collector endpoint:', 'aria-security-suite') . ' <code>' . esc_html(CspReports::endpointUrl()) . '</code></p></td></tr>';
         echo '<tr><th>Referrer-Policy</th><td><input type="text" name="ariasesu_referrer_policy" class="regular-text" value="' . esc_attr(Options::getReferrerPolicy()) . '" /></td></tr>';
         echo '<tr><th>Permissions-Policy</th><td><input type="text" name="ariasesu_permissions_policy" class="large-text" value="' . esc_attr(Options::getPermissionsPolicy()) . '" /></td></tr>';
         echo '<tr><th>WooCommerce</th><td><label><input type="checkbox" name="ariasesu_woo_protection" value="1" ' . checked(Options::wooProtectionEnabled(), true, false) . ' /> ' . esc_html__('Rate-limit checkout and coupons', 'aria-security-suite') . '</label></td></tr>';
         echo '</table>';
+        AdminUi::cardClose();
+
+        AdminUi::cardOpen(__('CSP Violation Reports', 'aria-security-suite'), 'warning');
+        $violations = CspReports::all();
+        echo '<p><button type="button" class="button" id="ariasesu-csp-refresh">' . esc_html__('Refresh reports', 'aria-security-suite') . '</button> ';
+        echo '<button type="button" class="button" id="ariasesu-csp-clear">' . esc_html__('Clear reports', 'aria-security-suite') . '</button> ';
+        echo '<span class="description">' . esc_html(sprintf(__('Stored violations: %d', 'aria-security-suite'), count($violations))) . '</span></p>';
+        echo '<table class="widefat striped" id="ariasesu-csp-table"><thead><tr><th>' . esc_html__('Time', 'aria-security-suite') . '</th><th>' . esc_html__('Directive', 'aria-security-suite') . '</th><th>' . esc_html__('Blocked URI', 'aria-security-suite') . '</th><th>' . esc_html__('Page', 'aria-security-suite') . '</th></tr></thead><tbody>';
+        if ($violations === []) {
+            echo '<tr><td colspan="4">' . esc_html__('No CSP violations recorded.', 'aria-security-suite') . '</td></tr>';
+        } else {
+            foreach (array_reverse(array_slice($violations, -25)) as $v) {
+                echo '<tr><td>' . esc_html(wp_date('Y-m-d H:i', (int) ($v['ts'] ?? 0))) . '</td><td><code>' . esc_html((string) ($v['directive'] ?? '')) . '</code></td><td><code>' . esc_html((string) ($v['blocked_uri'] ?? '')) . '</code></td><td>' . esc_html((string) ($v['document_uri'] ?? '')) . '</td></tr>';
+            }
+        }
+        echo '</tbody></table>';
+        AdminUi::cardClose();
+
+        AdminUi::cardOpen(__('Environment & File Permissions Audit', 'aria-security-suite'), 'heart');
+        echo '<table class="widefat striped"><thead><tr><th>' . esc_html__('Check', 'aria-security-suite') . '</th><th>' . esc_html__('Status', 'aria-security-suite') . '</th><th>' . esc_html__('Details', 'aria-security-suite') . '</th></tr></thead><tbody>';
+        foreach (EnvironmentAudit::run() as $check) {
+            $badge = $check['status'] === 'ok'
+                ? AdminUi::badgeOk(__('OK', 'aria-security-suite'))
+                : ($check['status'] === 'warn' ? AdminUi::badgeWarn(__('Warning', 'aria-security-suite')) : AdminUi::badgeNeutral(__('Info', 'aria-security-suite')));
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            echo '<tr><td><strong>' . esc_html($check['label']) . '</strong></td><td>' . $badge . '</td><td>' . esc_html($check['detail']) . '</td></tr>';
+        }
+        echo '</tbody></table>';
         AdminUi::cardClose();
     }
 
@@ -235,9 +340,16 @@ final class FeatureScreens
         if (is_array($mismatches) && $mismatches !== []) {
             echo '<h3>' . esc_html__('Checksum mismatches', 'aria-security-suite') . '</h3><ul>';
             foreach (array_slice($mismatches, 0, 30) as $row) {
-                echo '<li><code>' . esc_html((string) ($row['path'] ?? '')) . '</code></li>';
+                $path = (string) ($row['path'] ?? '');
+                $comp = (string) ($row['component'] ?? '');
+                echo '<li><code>' . esc_html($path) . '</code>';
+                if ($comp === 'core' && $path !== '') {
+                    echo ' <button type="button" class="button-link ariasesu-core-diff" data-path="' . esc_attr($path) . '">' . esc_html__('View diff', 'aria-security-suite') . '</button>';
+                    echo ' | <button type="button" class="button-link ariasesu-core-repair" data-path="' . esc_attr($path) . '">' . esc_html__('Repair from WordPress.org', 'aria-security-suite') . '</button>';
+                }
+                echo '</li>';
             }
-            echo '</ul>';
+            echo '</ul><pre id="ariasesu-diff-viewer" class="ariasesu-report-pre" style="display:none;"></pre>';
         }
         $infected = get_option('ariasesu_infected_files', []);
         if (is_array($infected) && $infected !== []) {
@@ -257,6 +369,35 @@ final class FeatureScreens
             echo '</ul>';
         }
         AdminUi::cardClose();
+
+        AdminUi::cardOpen(__('Persistence & Rogue Admin Auditor', 'aria-security-suite'), 'visibility');
+        echo '<p class="description">' . esc_html__('Monitors administrator accounts, MU-plugins, Drop-ins, and WP-Cron hooks against your trusted baseline.', 'aria-security-suite') . '</p>';
+        echo '<p><button type="button" class="button" id="ariasesu-persistence-run">' . esc_html__('Run persistence audit', 'aria-security-suite') . '</button> ';
+        echo '<button type="button" class="button" id="ariasesu-persistence-accept">' . esc_html__('Accept current baseline', 'aria-security-suite') . '</button></p>';
+        echo '<div id="ariasesu-persistence-result"></div>';
+        AdminUi::cardClose();
+
+        AdminUi::cardOpen(__('Free Vulnerability & Abandoned Plugin Scanner', 'aria-security-suite'), 'shield-alt');
+        echo '<table class="form-table" role="presentation">';
+        echo '<tr><th>' . esc_html__('WPVulnerability & WP.org Check', 'aria-security-suite') . '</th><td>';
+        echo '<label><input type="checkbox" name="ariasesu_free_vuln_scanner" value="1" ' . checked(Options::freeVulnScannerEnabled(), true, false) . ' /> ';
+        echo esc_html__('Check installed plugins daily against WPVulnerability API and WordPress.org (opt-in, no API key required)', 'aria-security-suite') . '</label></td></tr>';
+        echo '</table>';
+        echo '<p><button type="button" class="button" id="ariasesu-plugin-health-now">' . esc_html__('Run plugin health scan now', 'aria-security-suite') . '</button></p>';
+        echo '<div id="ariasesu-plugin-health-result">';
+        $ph = get_option('ariasesu_plugin_health_report', []);
+        if (is_array($ph) && ! empty($ph['checked_at'])) {
+            echo '<p class="description">' . esc_html(sprintf(
+                'Last scan: %s — Checked: %d | Vulnerable: %d | Closed: %d | Abandoned (>2y): %d',
+                wp_date('Y-m-d H:i', (int) $ph['checked_at']),
+                (int) ($ph['total_plugins'] ?? 0),
+                count((array) ($ph['vulnerable'] ?? [])),
+                count((array) ($ph['closed'] ?? [])),
+                count((array) ($ph['abandoned'] ?? []))
+            )) . '</p>';
+        }
+        echo '</div>';
+        AdminUi::cardClose();
     }
 
     public static function renderLogsExtras(): void
@@ -268,6 +409,9 @@ final class FeatureScreens
 
     public static function renderNotifyExtras(): void
     {
+        echo '<tr><th>' . esc_html__('Alert Cooldown (seconds)', 'aria-security-suite') . '</th><td>';
+        echo '<input type="number" name="ariasesu_alert_cooldown" min="0" max="86400" value="' . esc_attr((string) Options::getAlertCooldown()) . '" />';
+        echo '<p class="description">' . esc_html__('Suppress duplicate high-severity webhook alerts for this window (0 = no throttling).', 'aria-security-suite') . '</p></td></tr>';
         echo '<tr><th>' . esc_html__('Weekly email digest', 'aria-security-suite') . '</th><td>';
         echo '<label><input type="checkbox" name="ariasesu_email_digest" value="1" ' . checked(Options::emailDigestEnabled(), true, false) . ' /> ';
         echo esc_html__('Send a weekly summary to the site admin email', 'aria-security-suite') . '</label></td></tr>';
@@ -290,7 +434,25 @@ final class FeatureScreens
         echo '<button type="button" class="button" id="ariasesu-export-html">' . esc_html__('Open local HTML report', 'aria-security-suite') . '</button> ';
         echo '<button type="button" class="button" id="ariasesu-local-backup">' . esc_html__('Create encrypted local backup', 'aria-security-suite') . '</button></p>';
         echo '<div id="ariasesu-tools-result"></div>';
+        $backups = LocalBackup::listDetailed();
+        echo '<h3>' . esc_html__('Local encrypted backups', 'aria-security-suite') . '</h3>';
+        echo '<table class="widefat striped" id="ariasesu-backups-table"><thead><tr><th>' . esc_html__('File', 'aria-security-suite') . '</th><th>' . esc_html__('Size', 'aria-security-suite') . '</th><th>' . esc_html__('Created', 'aria-security-suite') . '</th><th></th></tr></thead><tbody>';
+        if ($backups === []) {
+            echo '<tr><td colspan="4">' . esc_html__('No local backups yet.', 'aria-security-suite') . '</td></tr>';
+        } else {
+            foreach ($backups as $b) {
+                echo '<tr><td><code>' . esc_html($b['name']) . '</code></td><td>' . esc_html(size_format($b['size'])) . '</td><td>' . esc_html(wp_date('Y-m-d H:i', $b['created_at'])) . '</td>';
+                echo '<td><button type="button" class="button-link ariasesu-delete-backup" data-name="' . esc_attr($b['name']) . '">' . esc_html__('Delete', 'aria-security-suite') . '</button></td></tr>';
+            }
+        }
+        echo '</tbody></table>';
         echo '<p class="description">' . esc_html__('WP-CLI: wp aria score | scan | checksums | ban add <ip> | export', 'aria-security-suite') . '</p>';
+        AdminUi::cardClose();
+
+        AdminUi::cardOpen(__('Settings Export / Import (JSON)', 'aria-security-suite'), 'migrate');
+        echo '<p><button type="button" class="button" id="ariasesu-settings-export">' . esc_html__('Export settings JSON', 'aria-security-suite') . '</button></p>';
+        echo '<p><textarea id="ariasesu-settings-import-json" rows="6" class="large-text code" placeholder="' . esc_attr__('Paste exported Aria settings JSON here to import (credentials & secrets are never exported)...', 'aria-security-suite') . '"></textarea></p>';
+        echo '<p><button type="button" class="button button-primary" id="ariasesu-settings-import">' . esc_html__('Import settings JSON', 'aria-security-suite') . '</button> <span id="ariasesu-settings-import-result"></span></p>';
         AdminUi::cardClose();
     }
 

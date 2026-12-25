@@ -41,19 +41,50 @@ final class GlobalBanSync
         if (! is_array($existing)) {
             $existing = [];
         }
+        $now = time();
+        $indexed = [];
+        foreach ($existing as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $exp = (int) ($item['expires_at'] ?? 0);
+            if ($exp > 0 && $exp <= $now) {
+                continue;
+            }
+            $key = trim((string) ($item['ip'] ?? '')) . '|' . trim((string) ($item['cidr'] ?? ''));
+            if ($key === '|') {
+                continue;
+            }
+            $indexed[$key] = [
+                'ip' => trim((string) ($item['ip'] ?? '')),
+                'cidr' => trim((string) ($item['cidr'] ?? '')),
+                'expires_at' => $exp,
+            ];
+        }
         foreach ($bans as $b) {
             if (! is_array($b)) {
                 continue;
             }
-            $existing[] = [
-                'ip' => (string) ($b['ip'] ?? ''),
-                'cidr' => (string) ($b['cidr'] ?? ''),
-                'expires_at' => (int) ($b['expires_at'] ?? 0),
+            $exp = (int) ($b['expires_at'] ?? 0);
+            if ($exp > 0 && $exp <= $now) {
+                continue;
+            }
+            $ip = trim((string) ($b['ip'] ?? ''));
+            $cidr = trim((string) ($b['cidr'] ?? ''));
+            $key = $ip . '|' . $cidr;
+            if ($key === '|') {
+                continue;
+            }
+            $indexed[$key] = [
+                'ip' => $ip,
+                'cidr' => $cidr,
+                'expires_at' => $exp,
             ];
         }
-        if (count($existing) > 5000) {
-            $existing = array_slice($existing, -5000);
+        $merged = array_values($indexed);
+        if (count($merged) > 5000) {
+            $merged = array_slice($merged, -5000);
         }
-        update_option('ariasesu_global_bans', $existing, false);
+        update_option('ariasesu_global_bans', $merged, false);
     }
 }

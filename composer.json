@@ -1,13 +1,16 @@
 {
   "name": "aria-security-suite/aria-security-suite",
-  "version": "1.4.0",
-  "description": "WordPress security plugin — Enterprise API client",
+  "version": "1.5.0",
+  "description": "WordPress security plugin — Standalone suite & optional Enterprise API client",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",
   "autoload": {
     "psr-4": {
       "AriaSecuritySuite\\": "src/"
     }
+  },
+  "scripts": {
+    "test": "php tests/run-tests.php"
   },
   "config": {
     "sort-packages": true

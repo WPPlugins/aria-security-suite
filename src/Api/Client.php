@@ -21,11 +21,15 @@ final class Client
 
     private string $siteSecret;
 
-    public function __construct(?string $baseUrl = null, ?string $siteId = null, ?string $siteSecret = null)
+    private string $apiKey;
+
+    public function __construct(?string $baseUrl = null, ?string $siteId = null, ?string $siteSecret = null, ?string $apiKey = null)
     {
+        $creds = Options::getCredentials();
         $this->baseUrl = rtrim($baseUrl ?? Options::getApiBaseUrl(), '/');
         $this->siteId = $siteId ?? Options::getSiteId();
         $this->siteSecret = $siteSecret ?? Options::getSiteSecret();
+        $this->apiKey = $apiKey ?? (string) ($creds['api_key'] ?? '');
     }
 
     /**
@@ -36,6 +40,10 @@ final class Client
     {
         if ($this->baseUrl === '' || $this->siteId === '' || $this->siteSecret === '') {
             return ['ok' => false, 'code' => 0, 'body' => null, 'raw' => 'API not configured'];
+        }
+        $scheme = strtolower((string) wp_parse_url($this->baseUrl, PHP_URL_SCHEME));
+        if ($scheme !== 'https' && ! apply_filters('ariasesu_allow_http_api', false)) {
+            return ['ok' => false, 'code' => 0, 'body' => null, 'raw' => 'API URL must use HTTPS'];
         }
 
         $path = '/' . ltrim($path, '/');
@@ -51,19 +59,25 @@ final class Client
             $ts = time();
             $sig = Signer::sign($this->siteSecret, $ts, $method, $path, $body);
 
+            $headers = [
+                'Content-Type' => 'application/json',
+                'X-Timestamp' => (string) $ts,
+                'X-Site-Id' => $this->siteId,
+                'X-Signature' => $sig,
+            ];
+            if ($this->apiKey !== '') {
+                $headers['X-Api-Key'] = $this->apiKey;
+            }
+
             $args = [
                 'method' => strtoupper($method),
                 'timeout' => 15,
-                'headers' => [
-                    'Content-Type' => 'application/json',
-                    'X-Timestamp' => (string) $ts,
-                    'X-Site-Id' => $this->siteId,
-                    'X-Signature' => $sig,
-                ],
+                'redirection' => 0,
+                'headers' => $headers,
                 'body' => $body !== '' ? $body : null,
             ];
 
-            $response = wp_remote_request($url, $args);
+            $response = wp_safe_remote_request($url, $args);
             if (is_wp_error($response)) {
                 $last = [
                     'ok' => false,

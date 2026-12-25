@@ -39,6 +39,9 @@ final class FileMonitor
             $hash = hash('sha256', $norm);
             $mtime = (int) filemtime($path);
             $sha = hash_file('sha256', $path);
+            if ($sha === false) {
+                continue;
+            }
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
             $row = $wpdb->get_row(
                 $wpdb->prepare(
@@ -89,7 +92,7 @@ final class FileMonitor
             return;
         }
         $uploadUrl = isset($res['body']['upload_url']) ? (string) $res['body']['upload_url'] : '';
-        if ($uploadUrl === '' || ! is_readable($absolutePath)) {
+        if ($uploadUrl === '' || strtolower((string) wp_parse_url($uploadUrl, PHP_URL_SCHEME)) !== 'https' || ! is_readable($absolutePath)) {
             return;
         }
         $size = filesize($absolutePath);
@@ -100,9 +103,10 @@ final class FileMonitor
         if ($body === false) {
             return;
         }
-        $put = wp_remote_request($uploadUrl, [
+        $put = wp_safe_remote_request($uploadUrl, [
             'method' => 'PUT',
-            'timeout' => 60,
+            'timeout' => 15,
+            'redirection' => 0,
             'headers' => [
                 'Content-Type' => 'application/octet-stream',
             ],

@@ -18,28 +18,43 @@ final class LocalExport
 {
     public static function eventsCsv(int $limit = 500): string
     {
-        $rows = EventsRepository::recent($limit);
+        $rows = EventsRepository::recentExcluding($limit, 'traffic');
         $fh = fopen('php://temp', 'r+');
         if ($fh === false) {
             return '';
         }
-        fputcsv($fh, ['id', 'created_at', 'type', 'level', 'ip', 'message', 'context']);
+        fputcsv($fh, ['id', 'created_at', 'type', 'level', 'ip', 'message', 'context'], ',', '"', '');
         foreach ($rows as $row) {
             fputcsv($fh, [
-                $row['id'] ?? '',
-                $row['created_at'] ?? '',
-                $row['event_type'] ?? '',
-                $row['level'] ?? '',
-                $row['ip'] ?? '',
-                $row['message'] ?? '',
-                $row['context'] ?? '',
-            ]);
+                self::csvCell($row['id'] ?? ''),
+                self::csvCell($row['created_at'] ?? ''),
+                self::csvCell($row['event_type'] ?? ''),
+                self::csvCell($row['level'] ?? ''),
+                self::csvCell($row['ip'] ?? ''),
+                self::csvCell($row['message'] ?? ''),
+                self::csvCell($row['context'] ?? ''),
+            ], ',', '"', '');
         }
         rewind($fh);
         $csv = stream_get_contents($fh);
         fclose($fh);
 
         return is_string($csv) ? $csv : '';
+    }
+
+    /**
+     * Neutralize spreadsheet formula injection characters in CSV exports.
+     *
+     * @param mixed $value
+     */
+    private static function csvCell($value): string
+    {
+        $str = (string) $value;
+        if ($str !== '' && (preg_match('/^[\s\x00-\x1F]*[=+\-@|]/', $str) === 1 || in_array($str[0], ["\t", "\r", "\n"], true))) {
+            return "'" . $str;
+        }
+
+        return $str;
     }
 
     public static function auditHtml(): string

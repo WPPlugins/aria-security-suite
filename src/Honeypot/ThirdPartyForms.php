@@ -22,10 +22,11 @@ final class ThirdPartyForms
         if (! Options::formHoneypotEnabled()) {
             return;
         }
-        add_action('gform_pre_render', [self::class, 'gravityAddField']);
+        add_filter('gform_submit_button', [self::class, 'gravityAddField'], 10, 2);
         add_filter('gform_validation', [self::class, 'gravityValidate']);
         add_action('wpforms_frontend_output', [self::class, 'printField'], 10, 0);
         add_action('wpforms_process', [self::class, 'wpformsValidate'], 5, 3);
+        add_action('elementor_pro/forms/render/item', [self::class, 'elementorPrintFieldOnce'], 10, 3);
         add_action('elementor_pro/forms/validation', [self::class, 'elementorValidate'], 10, 2);
         add_action('woocommerce_register_form', [self::class, 'printField']);
         add_filter('woocommerce_registration_errors', [self::class, 'wooRegisterValidate'], 10, 3);
@@ -40,11 +41,20 @@ final class ThirdPartyForms
         return 'ariasesu_hp_' . substr(md5(gmdate('Y-m-d') . NONCE_SALT), 0, 8);
     }
 
-    public static function printField(): void
+    private static array $elementorRenderedForms = [];
+
+    public static function fieldHtml(): string
     {
         $name = self::fieldName();
-        echo '<p class="ariasesu-hp-form"><label>' . esc_html__('Leave this field empty:', 'aria-security-suite');
-        echo ' <input type="text" name="' . esc_attr($name) . '" value="" tabindex="-1" autocomplete="off" /></label></p>';
+
+        return '<p class="ariasesu-hp-form"><label>' . esc_html__('Leave this field empty:', 'aria-security-suite')
+            . ' <input type="text" name="' . esc_attr($name) . '" value="" tabindex="-1" autocomplete="off" /></label></p>';
+    }
+
+    public static function printField(): void
+    {
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo self::fieldHtml();
     }
 
     public static function isTripped(): bool
@@ -55,19 +65,35 @@ final class ThirdPartyForms
     }
 
     /**
+     * Inject the honeypot field inside the Gravity Forms <form> element right before the submit button.
+     *
+     * @param string               $button
      * @param array<string, mixed> $form
-     * @return array<string, mixed>
      */
-    public static function gravityAddField($form)
+    public static function gravityAddField($button, $form = []): string
     {
-        if (! is_array($form)) {
-            return $form;
-        }
-        echo '<div class="ariasesu-hp-form">';
-        self::printField();
-        echo '</div>';
+        unset($form);
 
-        return $form;
+        return '<div class="ariasesu-hp-form">' . self::fieldHtml() . '</div>' . (string) $button;
+    }
+
+    /**
+     * Print the honeypot field once per Elementor Pro form inside the <form> markup.
+     *
+     * @param mixed $item
+     * @param int   $itemIndex
+     * @param mixed $widget
+     * @return mixed
+     */
+    public static function elementorPrintFieldOnce($item, $itemIndex = 0, $widget = null)
+    {
+        $formId = (is_object($widget) && method_exists($widget, 'get_id')) ? (string) $widget->get_id() : 'default';
+        if ((int) $itemIndex === 0 && ! isset(self::$elementorRenderedForms[$formId])) {
+            self::$elementorRenderedForms[$formId] = true;
+            self::printField();
+        }
+
+        return $item;
     }
 
     /**
@@ -93,10 +119,11 @@ final class ThirdPartyForms
      */
     public static function wpformsValidate($fields, $entry, $form): void
     {
-        unset($fields, $entry, $form);
+        unset($fields, $entry);
         if (self::isTripped() && function_exists('wpforms') && isset(wpforms()->process)) {
             self::log('wpforms');
-            wpforms()->process->errors['header'] = __('Spam detected.', 'aria-security-suite');
+            $formId = is_array($form) && isset($form['id']) ? $form['id'] : 0;
+            wpforms()->process->errors[$formId]['header'] = __('Spam detected.', 'aria-security-suite');
         }
     }
 

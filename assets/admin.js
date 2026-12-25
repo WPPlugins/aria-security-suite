@@ -1,5 +1,21 @@
 (function ($) {
   'use strict';
+  var escapeHtml = function (value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  };
+  var isSafeHttpUrl = function (url) {
+    try {
+      var parsed = new URL(String(url), window.location.origin);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch (e) {
+      return false;
+    }
+  };
   $(function () {
     if (typeof ariasesuRest === 'undefined') {
       return;
@@ -24,11 +40,11 @@
           pts.slice(0, 50).forEach(function (p) {
             html +=
               '<tr><td>' +
-              (p.ip || p.lat || '') +
+              escapeHtml(p.ip || p.lat || '') +
               '</td><td>' +
-              (p.type || p.lng || '') +
+              escapeHtml(p.type || p.lng || '') +
               '</td><td>' +
-              (p.weight != null ? p.weight : '') +
+              escapeHtml(p.weight != null ? p.weight : '') +
               '</td></tr>';
           });
           html += '</tbody></table>';
@@ -88,11 +104,16 @@
         }
       })
         .done(function (data) {
-          if (data && data.download_url) {
-            $out.html(
-              '<p><a href="' +
-                data.download_url +
-                '" target="_blank" rel="noopener noreferrer">Download PDF</a></p>'
+          if (data && data.download_url && isSafeHttpUrl(data.download_url)) {
+            $out.empty().append(
+              $('<p>').append(
+                $('<a>', {
+                  href: data.download_url,
+                  target: '_blank',
+                  rel: 'noopener noreferrer',
+                  text: 'Download PDF'
+                })
+              )
             );
           } else if (data && data.html) {
             var w = window.open('', '_blank');
@@ -228,10 +249,10 @@
               if (ev.status >= 300) statusClass = 'ariasesu-traffic-status--warn';
               if (ev.status >= 400) statusClass = 'ariasesu-traffic-status--danger';
               tbody += '<tr>';
-              tbody += '<td>' + ev.time + '</td>';
-              tbody += '<td><code>' + ev.ip + '</code></td>';
-              tbody += '<td><strong>' + ev.method + '</strong> ' + ev.uri + '<br><small class="ariasesu-traffic-ua">' + ev.user_agent + '</small></td>';
-              tbody += '<td><span class="ariasesu-traffic-status ' + statusClass + '">' + ev.status + '</span></td>';
+              tbody += '<td>' + escapeHtml(ev.time) + '</td>';
+              tbody += '<td><code>' + escapeHtml(ev.ip) + '</code></td>';
+              tbody += '<td><strong>' + escapeHtml(ev.method) + '</strong> ' + escapeHtml(ev.uri) + '<br><small class="ariasesu-traffic-ua">' + escapeHtml(ev.user_agent) + '</small></td>';
+              tbody += '<td><span class="ariasesu-traffic-status ' + statusClass + '">' + escapeHtml(ev.status) + '</span></td>';
               tbody += '</tr>';
             });
             if (tbody === '') {
@@ -288,18 +309,18 @@
         (data.sessions || []).forEach(function (s) {
           rows +=
             '<tr><td>' +
-            (s.user_login || s.user_id) +
+            escapeHtml(s.user_login || s.user_id) +
             (s.is_current ? ' *' : '') +
             '</td><td><code>' +
-            (s.ip || '') +
+            escapeHtml(s.ip || '') +
             '</code></td><td><small>' +
-            (s.ua || '') +
+            escapeHtml(s.ua || '') +
             '</small></td><td>' +
-            (s.login ? new Date(s.login * 1000).toISOString() : '') +
+            escapeHtml(s.login ? new Date(s.login * 1000).toISOString() : '') +
             '</td><td><button type="button" class="button-link ariasesu-kill-session" data-hash="' +
-            s.token_hash +
+            escapeHtml(s.token_hash || '') +
             '" data-user="' +
-            s.user_id +
+            escapeHtml(s.user_id || '') +
             '">End</button></td></tr>';
         });
         if (!rows) {
@@ -369,8 +390,300 @@
       $out.text('Creating…');
       rest('backups/local', 'POST').done(function (data) {
         $out.text(data.ok ? 'Saved: ' + (data.path || 'ok') : 'Failed: ' + (data.error || ''));
+        if (data.ok) {
+          window.location.reload();
+        }
       });
     });
+
+    $(document).on('click', '.ariasesu-delete-backup', function () {
+      var name = $(this).data('name');
+      if (!name || !window.confirm('Delete backup ' + name + '?')) {
+        return;
+      }
+      rest('backups/local/delete', 'POST', { name: name }).done(function () {
+        window.location.reload();
+      });
+    });
+
+    $('#ariasesu-settings-export').on('click', function () {
+      rest('settings/export', 'GET').done(function (data) {
+        var json = (data && data.json) || '{}';
+        var blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'aria-security-settings.json';
+        a.click();
+      });
+    });
+
+    $('#ariasesu-settings-import').on('click', function () {
+      var raw = $('#ariasesu-settings-import-json').val();
+      var $res = $('#ariasesu-settings-import-result');
+      if (!raw) {
+        $res.text('Paste JSON first.');
+        return;
+      }
+      $res.text('Importing…');
+      rest('settings/import', 'POST', { json: raw }).done(function (data) {
+        $res.text(data && data.ok ? 'Imported ' + (data.imported || 0) + ' settings.' : 'Error: ' + ((data && data.error) || 'invalid'));
+      }).fail(function () {
+        $res.text('Import failed.');
+      });
+    });
+
+    $('#ariasesu-sync-cf-ips').on('click', function () {
+      var $out = $('#ariasesu-sync-cf-result');
+      $out.text('Syncing…');
+      rest('proxies/sync-cf', 'POST').done(function (data) {
+        $out.text(data && data.ok ? 'Synced ' + (data.count || 0) + ' ranges.' : 'Sync failed.');
+      }).fail(function () {
+        $out.text('Sync failed.');
+      });
+    });
+
+    var loadLockouts = function () {
+      rest('lockouts', 'GET').done(function (data) {
+        var rows = '';
+        (data.temp_bans || []).forEach(function (b) {
+          rows +=
+            '<tr><td><code>' + escapeHtml(b.ip) + '</code></td><td>' + escapeHtml(b.reason) + '</td><td>' +
+            escapeHtml(b.expires_at ? new Date(b.expires_at * 1000).toISOString() : '') +
+            '</td><td><button type="button" class="button-link ariasesu-unblock-ip" data-ip="' + escapeHtml(b.ip) + '">Unblock</button> | ' +
+            '<button type="button" class="button-link ariasesu-permban-ip" data-ip="' + escapeHtml(b.ip) + '">Ban Permanently</button></td></tr>';
+        });
+        (data.rate_buckets || []).forEach(function (r) {
+          rows +=
+            '<tr><td><code>' + escapeHtml(r.bucket) + '</code></td><td>' + escapeHtml(String(r.hits) + ' hits (risk ' + r.risk_score + ')') + '</td><td>' +
+            escapeHtml(r.window_start ? new Date((Number(r.window_start) + 300) * 1000).toISOString() : '') +
+            '</td><td><button type="button" class="button-link ariasesu-unblock-bucket" data-bucket="' + escapeHtml(r.bucket) + '">Clear</button></td></tr>';
+        });
+        if (!rows) {
+          rows = '<tr><td colspan="4">No active lockouts or temporary bans.</td></tr>';
+        }
+        $('#ariasesu-lockouts-table tbody').html(rows);
+      });
+    };
+
+    $('#ariasesu-lockouts-refresh').on('click', loadLockouts);
+    $(document).on('click', '.ariasesu-unblock-ip', function () {
+      rest('lockouts/unblock', 'POST', { ip: $(this).data('ip') }).done(loadLockouts);
+    });
+    $(document).on('click', '.ariasesu-unblock-bucket', function () {
+      rest('lockouts/unblock', 'POST', { bucket: $(this).data('bucket') }).done(loadLockouts);
+    });
+    $(document).on('click', '.ariasesu-permban-ip', function () {
+      rest('lockouts/ban', 'POST', { ip: $(this).data('ip') }).done(loadLockouts);
+    });
+
+    var loadTempAccess = function () {
+      rest('temp-access', 'GET').done(function (data) {
+        var rows = '';
+        (data.items || []).forEach(function (item) {
+          rows +=
+            '<tr><td><code>' + escapeHtml(item.user_login) + '</code></td><td>' + escapeHtml(item.role) + '</td><td>' +
+            escapeHtml(item.note) + '</td><td>' +
+            escapeHtml(item.expires_at ? new Date(item.expires_at * 1000).toISOString() : '') + '</td><td>' +
+            escapeHtml(item.uses) + '</td><td><button type="button" class="button-link ariasesu-temp-revoke" data-id="' +
+            escapeHtml(item.id) + '">Revoke</button></td></tr>';
+        });
+        if (!rows) {
+          rows = '<tr><td colspan="6">No active temporary accounts.</td></tr>';
+        }
+        $('#ariasesu-temp-table tbody').html(rows);
+      });
+    };
+
+    $('#ariasesu-temp-refresh').on('click', loadTempAccess);
+    $('#ariasesu-temp-create').on('click', function () {
+      var $out = $('#ariasesu-temp-created');
+      $out.text('Creating…');
+      rest('temp-access/create', 'POST', {
+        role: $('#ariasesu-temp-role').val(),
+        hours: parseInt($('#ariasesu-temp-hours').val(), 10) || 24,
+        note: $('#ariasesu-temp-note').val() || ''
+      }).done(function (data) {
+        if (data && data.ok && data.url) {
+          $out.html(
+            '<div class="notice notice-success inline"><p><strong>Login URL (copy now):</strong> <code>' +
+            escapeHtml(data.url) + '</code></p></div>'
+          );
+          loadTempAccess();
+        } else {
+          $out.text('Error: ' + ((data && data.error) || 'failed'));
+        }
+      });
+    });
+    $(document).on('click', '.ariasesu-temp-revoke', function () {
+      rest('temp-access/revoke', 'POST', { id: $(this).data('id') }).done(loadTempAccess);
+    });
+
+    $(document).on('click', '.ariasesu-core-diff', function () {
+      var path = $(this).data('path');
+      var $pre = $('#ariasesu-diff-viewer');
+      $pre.show().text('Loading official diff for ' + path + '…');
+      rest('core/diff', 'POST', { path: path }).done(function (data) {
+        $pre.text(data && data.ok ? (data.diff || '') : 'Diff error: ' + ((data && data.error) || 'failed'));
+      }).fail(function () {
+        $pre.text('Failed to fetch diff.');
+      });
+    });
+
+    $(document).on('click', '.ariasesu-core-repair', function () {
+      var path = $(this).data('path');
+      if (!window.confirm('Restore ' + path + ' from official checksum-verified WordPress.org source?')) {
+        return;
+      }
+      rest('core/repair', 'POST', { path: path }).done(function (data) {
+        if (data && data.ok) {
+          window.location.reload();
+        } else {
+          window.alert('Repair failed: ' + ((data && data.error) || 'unknown'));
+        }
+      });
+    });
+
+    var renderPersistence = function (data) {
+      var html = '<ul class="ariasesu-score-recs">';
+      html += '<li><strong>Administrators:</strong> ' + escapeHtml(Object.values(data.admins || {}).join(', ')) + '</li>';
+      html += '<li><strong>Rogue admins detected:</strong> ' + escapeHtml((data.rogue_admins || []).length) + '</li>';
+      html += '<li><strong>Changed MU-plugins:</strong> ' + escapeHtml((data.changed_mu_plugins || []).join(', ') || 'None') + '</li>';
+      html += '<li><strong>Changed Drop-ins:</strong> ' + escapeHtml((data.changed_dropins || []).join(', ') || 'None') + '</li>';
+      html += '<li><strong>New WP-Cron hooks:</strong> ' + escapeHtml((data.new_cron_hooks || []).join(', ') || 'None') + '</li>';
+      html += '</ul>';
+      $('#ariasesu-persistence-result').html(html);
+    };
+
+    $('#ariasesu-persistence-run').on('click', function () {
+      $('#ariasesu-persistence-result').text('Auditing…');
+      rest('audit/persistence', 'GET').done(renderPersistence);
+    });
+    $('#ariasesu-persistence-accept').on('click', function () {
+      $('#ariasesu-persistence-result').text('Updating baseline…');
+      rest('audit/persistence/accept', 'POST').done(renderPersistence);
+    });
+
+    $('#ariasesu-csp-refresh').on('click', function () {
+      rest('csp/violations', 'GET').done(function (data) {
+        var rows = '';
+        (data.violations || []).slice(-25).reverse().forEach(function (v) {
+          rows += '<tr><td>' + escapeHtml(v.ts ? new Date(v.ts * 1000).toISOString() : '') + '</td><td><code>' +
+            escapeHtml(v.directive) + '</code></td><td><code>' + escapeHtml(v.blocked_uri) + '</code></td><td>' +
+            escapeHtml(v.document_uri) + '</td></tr>';
+        });
+        if (!rows) {
+          rows = '<tr><td colspan="4">No CSP violations recorded.</td></tr>';
+        }
+        $('#ariasesu-csp-table tbody').html(rows);
+      });
+    });
+    $('#ariasesu-csp-clear').on('click', function () {
+      rest('csp/clear', 'POST').done(function () {
+        $('#ariasesu-csp-table tbody').html('<tr><td colspan="4">No CSP violations recorded.</td></tr>');
+      });
+    });
+
+    // Emergency Lockdown Mode panic button
+    $('#ariasesu-lockdown-toggle').on('click', function () {
+      var active = String($(this).data('active')) === '1';
+      var msg = active
+        ? 'Disable Emergency Lockdown Mode and restore normal visitor access?'
+        : 'Activate Emergency Lockdown Mode? This immediately logs out all other users, blocks XML-RPC & anonymous REST, and forces Proof-of-Work challenges for all non-admin visitors.';
+      if (!window.confirm(msg)) {
+        return;
+      }
+      rest('lockdown/toggle', 'POST', { enable: !active }).done(function () {
+        window.location.reload();
+      });
+    });
+
+    // Quick Allowlist button (Threat Trends & Event Explorer)
+    $(document).on('click', '.ariasesu-allow-ip', function () {
+      var ip = $(this).data('ip');
+      if (!ip) return;
+      rest('lockouts/allow', 'POST', { ip: ip }).done(function (data) {
+        if (data && data.ok) {
+          window.alert('Added ' + ip + ' to IP allowlist.');
+        }
+      });
+    });
+
+    // Standalone Plugin Health Scanner (WPVulnerability + Abandoned/Closed)
+    $('#ariasesu-plugin-health-now').on('click', function () {
+      var $out = $('#ariasesu-plugin-health-result');
+      $out.text('Scanning plugins against WPVulnerability & WordPress.org…');
+      rest('scan/plugin-health', 'POST').done(function (data) {
+        var html = '<ul class="ariasesu-score-recs">';
+        html += '<li><strong>Checked plugins:</strong> ' + escapeHtml(data.total_plugins || 0) + '</li>';
+        html += '<li><strong>Vulnerable:</strong> ' + escapeHtml((data.vulnerable || []).length) + '</li>';
+        (data.vulnerable || []).forEach(function (v) {
+          html += '<li><code>' + escapeHtml(v.slug) + ' ' + escapeHtml(v.version) + '</code> — ' + escapeHtml(v.title) + (v.cve ? ' (' + escapeHtml(v.cve) + ')' : '') + '</li>';
+        });
+        html += '<li><strong>Closed on WP.org:</strong> ' + escapeHtml((data.closed || []).length) + '</li>';
+        (data.closed || []).forEach(function (c) {
+          html += '<li><code>' + escapeHtml(c.slug) + '</code> — ' + escapeHtml(c.reason) + '</li>';
+        });
+        html += '<li><strong>Abandoned (&gt;2 years):</strong> ' + escapeHtml((data.abandoned || []).length) + '</li>';
+        (data.abandoned || []).forEach(function (a) {
+          html += '<li><code>' + escapeHtml(a.slug) + '</code> (last updated ' + escapeHtml(a.last_updated) + ')</li>';
+        });
+        html += '</ul>';
+        $out.html(html);
+      }).fail(function () {
+        $out.text('Plugin health scan failed.');
+      });
+    });
+
+    // Security Events & Audit Log Explorer
+    if ($('#ariasesu-events-table').length) {
+      var evPage = 1;
+      var typesLoaded = false;
+      var loadEvents = function (page) {
+        evPage = page || 1;
+        var qs = $.param({
+          type: $('#ariasesu-ev-type').val() || '',
+          level: $('#ariasesu-ev-level').val() || '',
+          ip: $('#ariasesu-ev-ip').val() || '',
+          q: $('#ariasesu-ev-q').val() || '',
+          page: evPage,
+          per_page: 25
+        });
+        rest('events/search?' + qs, 'GET').done(function (data) {
+          if (!typesLoaded && Array.isArray(data.types)) {
+            typesLoaded = true;
+            var $sel = $('#ariasesu-ev-type');
+            data.types.forEach(function (t) {
+              $sel.append($('<option>', { value: t, text: t }));
+            });
+          }
+          var rows = '';
+          (data.rows || []).forEach(function (r) {
+            var ipCell = r.ip ? '<code>' + escapeHtml(r.ip) + '</code>' : '—';
+            var actions = r.ip
+              ? '<button type="button" class="button-link ariasesu-permban-ip" data-ip="' + escapeHtml(r.ip) + '">Ban</button> | ' +
+                '<button type="button" class="button-link ariasesu-allow-ip" data-ip="' + escapeHtml(r.ip) + '">Allow</button>'
+              : '';
+            rows +=
+              '<tr><td>' + escapeHtml(r.created_at) + '</td><td><code>' + escapeHtml(r.event_type) +
+              '</code></td><td>' + escapeHtml(r.level) + '</td><td>' + ipCell + '</td><td>' +
+              escapeHtml(r.message || '') + (r.context ? '<br><small><code>' + escapeHtml(String(r.context).slice(0, 180)) + '</code></small>' : '') +
+              '</td><td>' + actions + '</td></tr>';
+          });
+          if (!rows) {
+            rows = '<tr><td colspan="6">No matching events found.</td></tr>';
+          }
+          $('#ariasesu-events-table tbody').html(rows);
+          $('#ariasesu-ev-pager').text('Page ' + (data.page || 1) + ' / ' + (data.pages || 1) + ' (' + (data.total || 0) + ' total)');
+          $('#ariasesu-ev-prev').prop('disabled', (data.page || 1) <= 1);
+          $('#ariasesu-ev-next').prop('disabled', (data.page || 1) >= (data.pages || 1));
+        });
+      };
+
+      $('#ariasesu-ev-search').on('click', function () { loadEvents(1); });
+      $('#ariasesu-ev-prev').on('click', function () { if (evPage > 1) loadEvents(evPage - 1); });
+      $('#ariasesu-ev-next').on('click', function () { loadEvents(evPage + 1); });
+      loadEvents(1);
+    }
 
   });
 })(jQuery);

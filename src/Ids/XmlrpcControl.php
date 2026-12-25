@@ -15,7 +15,21 @@ final class XmlrpcControl
     public static function register(): void
     {
         add_filter('xmlrpc_enabled', [self::class, 'filterXmlrpc'], 10, 1);
-        add_filter('xmlrpc_methods', [self::class, 'filterMethods']);
+        add_filter('xmlrpc_methods', [self::class, 'filterMethods'], 999);
+        add_action('init', [self::class, 'maybeBlockXmlrpcRequest'], -10);
+    }
+
+    public static function maybeBlockXmlrpcRequest(): void
+    {
+        if (! defined('XMLRPC_REQUEST') || ! XMLRPC_REQUEST) {
+            return;
+        }
+        if (Options::getXmlrpcMode() === 'disabled' || Options::xmlrpcDisabled()) {
+            status_header(403);
+            nocache_headers();
+            echo esc_html__('XML-RPC services are disabled on this site.', 'aria-security-suite');
+            exit;
+        }
     }
 
     /**
@@ -37,7 +51,11 @@ final class XmlrpcControl
      */
     public static function filterMethods(array $methods): array
     {
-        if (Options::getXmlrpcMode() !== 'pingback') {
+        $mode = Options::getXmlrpcMode();
+        if ($mode === 'disabled' || Options::xmlrpcDisabled()) {
+            return [];
+        }
+        if ($mode !== 'pingback') {
             return $methods;
         }
         $keep = [];

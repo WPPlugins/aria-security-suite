@@ -51,42 +51,37 @@ final class QueryAnalyzer
             || (defined('ARIASECU_QUERY_ANALYSIS') && constant('ARIASECU_QUERY_ANALYSIS'));
     }
 
+    private static bool $inInspect = false;
+
     /**
      * @param string $query
      * @return string
      */
     public static function inspect($query)
     {
-        if (! is_string($query) || strlen($query) < 20) {
+        if (self::$inInspect || ! is_string($query) || strlen($query) < 20) {
             return $query;
         }
         $patterns = self::PATTERNS;
         if (self::extendedPatternsEnabled()) {
             $patterns = array_merge($patterns, self::EXTENDED_PATTERNS);
         }
-        foreach ($patterns as $p) {
-            if (preg_match($p, $query)) {
-                RemoteLogger::log('sql_suspicious', 'warning', 'Suspicious SQL pattern detected', [
-                    'length' => strlen($query),
-                    'fingerprint' => hash('sha256', $query),
-                ]);
-                self::notifyApiIfConfigured($query);
-                break;
+        self::$inInspect = true;
+        try {
+            foreach ($patterns as $p) {
+                if (preg_match($p, $query)) {
+                    // Log locally for background sync; never block SQL execution with synchronous HTTP calls.
+                    RemoteLogger::log('sql_suspicious', 'warning', 'Suspicious SQL pattern detected', [
+                        'length' => strlen($query),
+                        'fingerprint' => hash('sha256', $query),
+                    ]);
+                    break;
+                }
             }
+        } finally {
+            self::$inInspect = false;
         }
 
         return $query;
-    }
-
-    private static function notifyApiIfConfigured(string $query): void
-    {
-        if (! \AriaSecuritySuite\Settings\Options::isConfigured()) {
-            return;
-        }
-        $client = new \AriaSecuritySuite\Api\Client();
-        $client->postJson('/v1/security/sql-alert', [
-            'fingerprint' => hash('sha256', $query),
-            'length' => strlen($query),
-        ]);
     }
 }

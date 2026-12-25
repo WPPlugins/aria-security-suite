@@ -1,0 +1,96 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Aria Security Suite 1.5.0\n"
+"POT-Creation-Date: 2026-12-25 00:30+0000\n"
+"PO-Revision-Date: 2026-12-25 00:30+0000\n"
+"Language-Team: Persian <fa@li.org>\n"
+"Language: fa_IR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n==0 || n==1);\n"
+"X-Domain: aria-security-suite\n"
+
+msgid "Aria Security Suite"
+msgstr "مجموعه امنیتی آریا"
+
+msgid "Security"
+msgstr "امنیت"
+
+msgid "Security Dashboard"
+msgstr "داشبورد امنیتی"
+
+msgid "Firewall (WAF) Settings"
+msgstr "تنظیمات فایروال (WAF)"
+
+msgid "Malware Scanner"
+msgstr "اسکنر بدافزار"
+
+msgid "Settings saved."
+msgstr "تنظیمات ذخیره شد."
+
+msgid "Local WAF"
+msgstr "فایروال محلی (WAF)"
+
+msgid "WAF Mode"
+msgstr "حالت فایروال (WAF)"
+
+msgid "Block / Challenge (Active Protection)"
+msgstr "بلاک / چالش (محافظت فعال)"
+
+msgid "Learning / Monitor-Only (Log matches without blocking)"
+msgstr "حالت یادگیری / پایش بدون بلاک (فقط ثبت گزارش)"
+
+msgid "Proof-of-Work Challenge"
+msgstr "چالش اثبات کار (Proof-of-Work)"
+
+msgid "Upload Security Scanner"
+msgstr "اسکنر امنیتی فایل‌های آپلودی"
+
+msgid "404 Scanner Auto-Ban"
+msgstr "بلاک خودکار اسکنرهای 404"
+
+msgid "Trusted Proxy CIDRs"
+msgstr "رنج IP پراکسی‌های مورد اعتماد (CIDR)"
+
+msgid "Passkeys (WebAuthn)"
+msgstr "کلیدهای عبور (Passkeys / WebAuthn)"
+
+msgid "Sign in with Passkey"
+msgstr "ورود با کلید عبور (Passkey)"
+
+msgid "Register new passkey"
+msgstr "ثبت کلید عبور جدید"
+
+msgid "Active Lockouts & Temporary Bans"
+msgstr "قفل‌های فعال و مسدودسازی‌های موقت"
+
+msgid "Temporary Support Access"
+msgstr "دسترسی موقت پشتیبانی"
+
+msgid "CSP Report-Only Mode"
+msgstr "حالت گزارش‌گیری CSP (Report-Only)"
+
+msgid "CSP Violation Reports"
+msgstr "گزارش‌های نقض CSP"
+
+msgid "Environment & File Permissions Audit"
+msgstr "بررسی سلامت محیط سرور و سطح دسترسی فایل‌ها"
+
+msgid "Persistence & Rogue Admin Auditor"
+msgstr "بازرس ماندگاری بدافزار و ادمین‌های مخفی"
+
+msgid "Alert Cooldown (seconds)"
+msgstr "فاصله جلوگیری از اسپم هشدارها (ثانیه)"
+
+msgid "Local encrypted backups"
+msgstr "بکاپ‌های رمزنگاری‌شده محلی"
+
+msgid "Settings Export / Import (JSON)"
+msgstr "برون‌ریزی / درون‌ریزی تنظیمات (JSON)"
+
+msgid "View diff"
+msgstr "مشاهده تفاوت (Diff)"
+
+msgid "Repair from WordPress.org"
+msgstr "تعمیر از نسخه رسمی WordPress.org"

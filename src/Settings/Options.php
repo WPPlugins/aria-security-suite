@@ -89,7 +89,7 @@ final class Options
     {
         $c = self::getCredentials();
 
-        return $c['site_id'] !== '' && $c['site_secret'] !== '';
+        return $c['site_id'] !== '' && $c['site_secret'] !== '' && trim($c['api_base']) !== '';
     }
 
     /**
@@ -128,8 +128,8 @@ final class Options
 
     public static function getTrustedProxyHeaders(): array
     {
-        $h = get_option('ariasesu_trusted_proxy_headers', ['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR']);
-        return is_array($h) ? $h : ['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR'];
+        $h = get_option('ariasesu_trusted_proxy_headers', ['REMOTE_ADDR']);
+        return is_array($h) && $h !== [] ? $h : ['REMOTE_ADDR'];
     }
 
     public static function setTrustedProxyHeaders(array $headers): void
@@ -419,12 +419,34 @@ final class Options
 
     public static function getCloudflareApiToken(): string
     {
-        return (string) get_option('ariasesu_cf_api_token', '');
+        $raw = get_option('ariasesu_cf_api_token', '');
+        if (! is_string($raw) || $raw === '') {
+            return '';
+        }
+        if (strpos($raw, 'enc:') === 0) {
+            try {
+                return Vault::decrypt(substr($raw, 4));
+            } catch (\Throwable $e) {
+                return '';
+            }
+        }
+
+        return $raw;
     }
 
     public static function setCloudflareApiToken(string $token): void
     {
-        update_option('ariasesu_cf_api_token', $token, false);
+        $token = trim($token);
+        if ($token === '') {
+            update_option('ariasesu_cf_api_token', '', false);
+
+            return;
+        }
+        try {
+            update_option('ariasesu_cf_api_token', 'enc:' . Vault::encrypt($token), false);
+        } catch (\Throwable $e) {
+            update_option('ariasesu_cf_api_token', '', false);
+        }
     }
 
     public static function hideLoginEnabled(): bool
@@ -885,6 +907,235 @@ final class Options
     public static function setVirtualPatches(array $rules): void
     {
         update_option('ariasesu_virtual_patches', $rules, false);
+    }
+
+    public static function getWafMode(): string
+    {
+        $m = get_option('ariasesu_waf_mode', 'block');
+
+        return is_string($m) && $m === 'monitor' ? 'monitor' : 'block';
+    }
+
+    public static function setWafMode(string $mode): void
+    {
+        update_option('ariasesu_waf_mode', $mode === 'monitor' ? 'monitor' : 'block', false);
+    }
+
+    public static function getPowDifficulty(): int
+    {
+        return max(2, min(5, (int) get_option('ariasesu_pow_difficulty', 3)));
+    }
+
+    public static function setPowDifficulty(int $zeros): void
+    {
+        update_option('ariasesu_pow_difficulty', max(2, min(5, $zeros)), false);
+    }
+
+    public static function uploadScannerEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_upload_scanner_enabled', true);
+    }
+
+    public static function setUploadScannerEnabled(bool $on): void
+    {
+        update_option('ariasesu_upload_scanner_enabled', $on, false);
+    }
+
+    public static function notFoundMonitorEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_404_monitor_enabled', false);
+    }
+
+    public static function setNotFoundMonitorEnabled(bool $on): void
+    {
+        update_option('ariasesu_404_monitor_enabled', $on, false);
+    }
+
+    public static function getNotFoundThreshold(): int
+    {
+        return max(5, min(200, (int) get_option('ariasesu_404_threshold', 20)));
+    }
+
+    public static function setNotFoundThreshold(int $threshold): void
+    {
+        update_option('ariasesu_404_threshold', max(5, min(200, $threshold)), false);
+    }
+
+    public static function getNotFoundBanMinutes(): int
+    {
+        return max(5, min(10080, (int) get_option('ariasesu_404_ban_minutes', 60)));
+    }
+
+    public static function setNotFoundBanMinutes(int $minutes): void
+    {
+        update_option('ariasesu_404_ban_minutes', max(5, min(10080, $minutes)), false);
+    }
+
+    public static function cspReportOnlyEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_csp_report_only', false);
+    }
+
+    public static function setCspReportOnlyEnabled(bool $on): void
+    {
+        update_option('ariasesu_csp_report_only', $on, false);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function getTrustedProxyCidrs(): array
+    {
+        return self::stringListOption('ariasesu_trusted_proxy_cidrs');
+    }
+
+    /**
+     * @param list<string> $cidrs
+     */
+    public static function setTrustedProxyCidrs(array $cidrs): void
+    {
+        update_option('ariasesu_trusted_proxy_cidrs', array_values($cidrs), false);
+    }
+
+    public static function syncCloudflareIpsEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_sync_cf_ips', false);
+    }
+
+    public static function setSyncCloudflareIpsEnabled(bool $on): void
+    {
+        update_option('ariasesu_sync_cf_ips', $on, false);
+    }
+
+    public static function getAlertCooldown(): int
+    {
+        return max(0, min(86400, (int) get_option('ariasesu_alert_cooldown', 300)));
+    }
+
+    public static function setAlertCooldown(int $seconds): void
+    {
+        update_option('ariasesu_alert_cooldown', max(0, min(86400, $seconds)), false);
+    }
+
+    public static function passkeysEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_passkeys_enabled', true);
+    }
+
+    public static function setPasskeysEnabled(bool $on): void
+    {
+        update_option('ariasesu_passkeys_enabled', $on, false);
+    }
+
+    public static function lockdownModeEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_lockdown_mode', false);
+    }
+
+    public static function setLockdownModeEnabled(bool $on): void
+    {
+        update_option('ariasesu_lockdown_mode', $on, false);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function getGeoLoginCountries(): array
+    {
+        $raw = get_option('ariasesu_geo_login_countries', []);
+        if (! is_array($raw)) {
+            return [];
+        }
+        $out = [];
+        foreach ($raw as $code) {
+            $code = strtoupper(sanitize_text_field((string) $code));
+            if (preg_match('/^[A-Z]{2}$/', $code)) {
+                $out[] = $code;
+            }
+        }
+
+        return array_values(array_unique($out));
+    }
+
+    /**
+     * @param list<string> $codes
+     */
+    public static function setGeoLoginCountries(array $codes): void
+    {
+        $clean = [];
+        foreach ($codes as $code) {
+            $code = strtoupper(sanitize_text_field((string) $code));
+            if (preg_match('/^[A-Z]{2}$/', $code)) {
+                $clean[] = $code;
+            }
+        }
+        update_option('ariasesu_geo_login_countries', array_values(array_unique($clean)), false);
+    }
+
+    public static function botTrapEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_bot_trap_enabled', false);
+    }
+
+    public static function setBotTrapEnabled(bool $on): void
+    {
+        update_option('ariasesu_bot_trap_enabled', $on, false);
+    }
+
+    public static function getBotTrapSlug(): string
+    {
+        $slug = get_option('ariasesu_bot_trap_slug', 'aria-bot-trap');
+
+        return is_string($slug) && $slug !== '' ? sanitize_title($slug) : 'aria-bot-trap';
+    }
+
+    public static function setBotTrapSlug(string $slug): void
+    {
+        $slug = sanitize_title($slug);
+        update_option('ariasesu_bot_trap_slug', $slug !== '' ? $slug : 'aria-bot-trap', false);
+    }
+
+    public static function getMaxSessions(): int
+    {
+        return max(0, min(20, (int) get_option('ariasesu_max_sessions', 0)));
+    }
+
+    public static function setMaxSessions(int $max): void
+    {
+        update_option('ariasesu_max_sessions', max(0, min(20, $max)), false);
+    }
+
+    public static function getIdleTimeoutMinutes(): int
+    {
+        return max(0, min(1440, (int) get_option('ariasesu_idle_timeout_minutes', 0)));
+    }
+
+    public static function setIdleTimeoutMinutes(int $minutes): void
+    {
+        update_option('ariasesu_idle_timeout_minutes', max(0, min(1440, $minutes)), false);
+    }
+
+    public static function getBehavioralAction(): string
+    {
+        $a = (string) get_option('ariasesu_behavioral_action', 'log');
+
+        return in_array($a, ['log', 'challenge', 'temp_ban'], true) ? $a : 'log';
+    }
+
+    public static function setBehavioralAction(string $action): void
+    {
+        $action = in_array($action, ['log', 'challenge', 'temp_ban'], true) ? $action : 'log';
+        update_option('ariasesu_behavioral_action', $action, false);
+    }
+
+    public static function freeVulnScannerEnabled(): bool
+    {
+        return (bool) get_option('ariasesu_free_vuln_scanner_enabled', false);
+    }
+
+    public static function setFreeVulnScannerEnabled(bool $on): void
+    {
+        update_option('ariasesu_free_vuln_scanner_enabled', $on, false);
     }
 
     /**

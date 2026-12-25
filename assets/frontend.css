@@ -14,7 +14,13 @@
     visibility: hidden !important;
 }
 
-.ariasesu-magic-link-wrap {
+.ariasesu-magic-link-wrap,
+.ariasesu-passkey-login-wrap {
     margin-top: 10px;
     text-align: center;
+}
+
+body.rtl .ariasesu-magic-link-wrap,
+body.rtl .ariasesu-passkey-login-wrap {
+    direction: rtl;
 }

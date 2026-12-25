@@ -20,7 +20,7 @@ final class IpAccessList
 {
     public static function register(): void
     {
-        add_action('plugins_loaded', [self::class, 'enforce'], 1);
+        add_action('init', [self::class, 'enforce'], -10);
     }
 
     public static function isAllowlisted(?string $ip = null): bool
@@ -42,12 +42,16 @@ final class IpAccessList
         if (defined('WP_CLI') && WP_CLI) {
             return;
         }
-        if (is_admin() && is_user_logged_in() && current_user_can('manage_options')) {
+        if (is_admin() && function_exists('is_user_logged_in') && is_user_logged_in() && current_user_can('manage_options')) {
             return;
         }
         $ip = ClientIp::get();
         if (self::isAllowlisted($ip)) {
             return;
+        }
+        if (\AriaSecuritySuite\Ids\LockoutManager::isTempBanned($ip)) {
+            RemoteLogger::log('ip_temp_ban', 'warning', 'Blocked by temporary ban', ['ip' => $ip]);
+            self::deny();
         }
         if (! self::isBlocklisted($ip)) {
             return;

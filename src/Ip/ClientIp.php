@@ -8,11 +8,12 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
+use AriaSecuritySuite\Firewall\TrustedProxySync;
 use AriaSecuritySuite\Settings\Options;
 use AriaSecuritySuite\Util\RequestSanitizer;
 
 /**
- * Resolves client IP behind CDNs using configurable trusted headers.
+ * Resolves client IP behind CDNs using configurable trusted headers and proxy CIDRs.
  */
 final class ClientIp
 {
@@ -20,9 +21,18 @@ final class ClientIp
     {
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
         $server = $_SERVER;
+        $remote = RequestSanitizer::remoteAddr($server);
         $headers = Options::getTrustedProxyHeaders();
+        $proxyTrusted = self::isValidIp($remote) && TrustedProxySync::isTrustedRemoteAddr($remote);
+
         foreach ($headers as $key) {
-            if (! isset($server[$key])) {
+            if ($key === 'REMOTE_ADDR') {
+                if (self::isValidIp($remote)) {
+                    return $remote;
+                }
+                continue;
+            }
+            if (! $proxyTrusted || ! isset($server[$key])) {
                 continue;
             }
             $val = RequestSanitizer::clientIpCandidate($server, $key);
@@ -30,19 +40,38 @@ final class ClientIp
                 continue;
             }
             if ($key === 'HTTP_X_FORWARDED_FOR') {
-                $parts = array_map('trim', explode(',', $val));
-                $first = $parts[0] ?? '';
-                if ($first !== '' && self::isValidIp($first)) {
-                    return $first;
+                $resolved = self::resolveForwardedFor($val);
+                if ($resolved !== '') {
+                    return $resolved;
                 }
             } elseif (self::isValidIp($val)) {
                 return $val;
             }
         }
 
-        $remote = RequestSanitizer::remoteAddr($server);
-
         return self::isValidIp($remote) ? $remote : '0.0.0.0';
+    }
+
+    /**
+     * Walk X-Forwarded-For from right to left so client-prepended values cannot spoof the IP.
+     */
+    private static function resolveForwardedFor(string $headerValue): string
+    {
+        $parts = array_reverse(array_map('trim', explode(',', $headerValue)));
+        $fallback = '';
+        foreach ($parts as $candidate) {
+            if ($candidate === '' || ! self::isValidIp($candidate)) {
+                continue;
+            }
+            if ($fallback === '') {
+                $fallback = $candidate;
+            }
+            if (filter_var($candidate, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+                return $candidate;
+            }
+        }
+
+        return $fallback;
     }
 
     private static function isValidIp(string $ip): bool

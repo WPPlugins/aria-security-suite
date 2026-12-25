@@ -181,6 +181,7 @@ final class AdminMenu
                 return;
         }
 
+        delete_transient('ariasesu_score_cache');
         add_settings_error('ariasesu', 'saved', __('Settings saved.', 'aria-security-suite'), 'success');
     }
 
@@ -244,8 +245,6 @@ final class AdminMenu
         $intel = isset($_POST['ariasesu_login_intel_fail']) ? sanitize_text_field((string) wp_unslash($_POST['ariasesu_login_intel_fail'])) : 'open';
         Options::setLoginIntelFailMode($intel === 'strict' ? 'strict' : 'open');
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
-        Options::setXmlrpcDisabled(! empty($_POST['ariasesu_xmlrpc_disabled']));
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing
         Options::setDeviceFingerprintEnabled(! empty($_POST['ariasesu_device_fingerprint']));
     }
 
@@ -293,7 +292,13 @@ final class AdminMenu
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         Options::setBehavioralAnalysisEnabled(! empty($_POST['ariasesu_behavioral']));
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        Options::setBehavioralAction(isset($_POST['ariasesu_behavioral_action']) ? sanitize_key((string) wp_unslash($_POST['ariasesu_behavioral_action'])) : 'log');
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing
         Options::setRapidNavThreshold(isset($_POST['ariasesu_rapid_nav']) ? (int) $_POST['ariasesu_rapid_nav'] : Options::getRapidNavThreshold());
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        Options::setBotTrapEnabled(! empty($_POST['ariasesu_bot_trap']));
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        Options::setBotTrapSlug(isset($_POST['ariasesu_bot_trap_slug']) ? sanitize_title((string) wp_unslash($_POST['ariasesu_bot_trap_slug'])) : Options::getBotTrapSlug());
 
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $xfo = isset($_POST['ariasesu_x_frame_options']) ? sanitize_text_field((string) wp_unslash($_POST['ariasesu_x_frame_options'])) : 'SAMEORIGIN';
@@ -302,6 +307,7 @@ final class AdminMenu
         Options::setNosniffHeaderEnabled(! empty($_POST['ariasesu_x_content_type_nosniff']));
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $csp = isset($_POST['ariasesu_csp_header']) ? sanitize_textarea_field((string) wp_unslash($_POST['ariasesu_csp_header'])) : '';
+        $csp = trim((string) preg_replace('/[\r\n]+/', ' ', $csp));
         Options::setCspHeader($csp);
     }
 
@@ -309,7 +315,14 @@ final class AdminMenu
     {
         if (ActionSchedulerBridge::available()) {
             // phpcs:ignore WordPress.Security.NonceVerification.Missing
-            Options::setUseActionScheduler(! empty($_POST['ariasesu_use_as']));
+            $useAs = ! empty($_POST['ariasesu_use_as']);
+            Options::setUseActionScheduler($useAs);
+            delete_transient('ariasesu_as_checked');
+            if ($useAs) {
+                ActionSchedulerBridge::ensureScheduled(true);
+            } else {
+                ActionSchedulerBridge::unscheduleAll(true);
+            }
         }
     }
 
@@ -397,13 +410,21 @@ final class AdminMenu
         $configured = Options::isConfigured();
         $scoreData = SecurityScore::calculate();
 
-        echo '<div class="ariasesu-hero">';
+        $lockdown = \AriaSecuritySuite\Firewall\LockdownMode::isActive();
+        echo '<div class="ariasesu-hero' . ($lockdown ? ' ariasesu-hero--lockdown' : '') . '">';
         echo '<div><h2>' . esc_html__('Enterprise Security Center', 'aria-security-suite') . '</h2>';
         echo '<p>' . esc_html__('Secure API connection, Cloud WAF, IDS, File Integrity, and Threat Reporting.', 'aria-security-suite') . '</p></div>';
         echo '<div class="ariasesu-actions">';
+        echo '<button type="button" class="button ' . ($lockdown ? 'ariasesu-btn-danger-active' : 'ariasesu-btn-danger') . '" id="ariasesu-lockdown-toggle" data-active="' . ($lockdown ? '1' : '0') . '">';
+        echo $lockdown
+            ? esc_html__('Disable Lockdown Mode', 'aria-security-suite')
+            : esc_html__('Emergency Lockdown (Under Attack)', 'aria-security-suite');
+        echo '</button>';
         echo '<a class="button button-primary" href="' . esc_url(admin_url('admin.php?page=aria-security-suite-connection')) . '">' . esc_html__('API Setup', 'aria-security-suite') . '</a>';
         echo '<button type="button" class="button" id="aria-security-suite-quota-refresh">' . esc_html__('Refresh Quota', 'aria-security-suite') . '</button>';
         echo '</div></div>';
+
+        ThreatTrends::renderCard(14);
 
         echo '<div class="ariasesu-grid">';
 
@@ -589,9 +610,6 @@ final class AdminMenu
         echo '<label><input type="radio" name="ariasesu_login_intel_fail" value="strict" ' . checked($intel, 'strict', false) . ' /> ';
         echo esc_html__('Strict — Assume high risk (stricter login limits)', 'aria-security-suite') . '</label>';
         echo '<p class="description">' . esc_html__('Enterprise recommendation: You can be strict for logins when the API is disconnected.', 'aria-security-suite') . '</p></td></tr>';
-        echo '<tr><th scope="row">' . esc_html__('XML-RPC', 'aria-security-suite') . '</th><td>';
-        echo '<label><input type="checkbox" name="ariasesu_xmlrpc_disabled" value="1" ' . checked(Options::xmlrpcDisabled(), true, false) . ' /> ';
-        echo esc_html__('Disable xmlrpc.php', 'aria-security-suite') . '</label></td></tr>';
         echo '<tr><th scope="row">' . esc_html__('Admin Device Fingerprint', 'aria-security-suite') . '</th><td>';
         echo '<label><input type="checkbox" name="ariasesu_device_fingerprint" value="1" ' . checked(Options::deviceFingerprintEnabled(), true, false) . ' /> ';
         echo esc_html__('Logout administrators on UA/Language change', 'aria-security-suite') . '</label></td></tr>';
@@ -634,6 +652,22 @@ final class AdminMenu
         echo '<p class="description">' . esc_html__('Advanced SQL pattern analysis: Hardening menu or ARIASECU_QUERY_ANALYSIS constant in wp-config.php', 'aria-security-suite') . '</p>';
         AdminUi::cardClose();
         self::formSubmit();
+
+        AdminUi::cardOpen(__('Security Events & Audit Log Explorer', 'aria-security-suite'), 'search');
+        echo '<div class="ariasesu-events-toolbar">';
+        echo '<select id="ariasesu-ev-type"><option value="">' . esc_html__('All security events (excl. traffic)', 'aria-security-suite') . '</option></select> ';
+        echo '<select id="ariasesu-ev-level"><option value="">' . esc_html__('All levels', 'aria-security-suite') . '</option><option value="critical">critical</option><option value="warning">warning</option><option value="notice">notice</option><option value="info">info</option></select> ';
+        echo '<input type="text" id="ariasesu-ev-ip" placeholder="' . esc_attr__('Filter by IP…', 'aria-security-suite') . '" /> ';
+        echo '<input type="text" id="ariasesu-ev-q" placeholder="' . esc_attr__('Search message/context…', 'aria-security-suite') . '" /> ';
+        echo '<button type="button" class="button button-primary" id="ariasesu-ev-search">' . esc_html__('Search', 'aria-security-suite') . '</button>';
+        echo '</div>';
+        echo '<table class="widefat striped" id="ariasesu-events-table" style="margin-top:10px;"><thead><tr>';
+        echo '<th>' . esc_html__('Time (UTC)', 'aria-security-suite') . '</th><th>' . esc_html__('Type', 'aria-security-suite') . '</th><th>' . esc_html__('Level', 'aria-security-suite') . '</th><th>IP</th><th>' . esc_html__('Details', 'aria-security-suite') . '</th><th>' . esc_html__('Actions', 'aria-security-suite') . '</th>';
+        echo '</tr></thead><tbody><tr><td colspan="6">' . esc_html__('Loading events…', 'aria-security-suite') . '</td></tr></tbody></table>';
+        echo '<p class="ariasesu-actions"><button type="button" class="button" id="ariasesu-ev-prev" disabled>&laquo; ' . esc_html__('Previous', 'aria-security-suite') . '</button> ';
+        echo '<span id="ariasesu-ev-pager"></span> ';
+        echo '<button type="button" class="button" id="ariasesu-ev-next" disabled>' . esc_html__('Next', 'aria-security-suite') . ' &raquo;</button></p>';
+        AdminUi::cardClose();
     }
 
     public static function renderNotify(): void
@@ -669,9 +703,20 @@ final class AdminMenu
         echo esc_html__('SLEEP, DROP, BENCHMARK patterns', 'aria-security-suite') . '</label></td></tr>';
         echo '<tr><th scope="row">' . esc_html__('Behavioral Analysis', 'aria-security-suite') . '</th><td>';
         echo '<label><input type="checkbox" name="ariasesu_behavioral" value="1" ' . checked(Options::behavioralAnalysisEnabled(), true, false) . ' /> ';
-        echo esc_html__('Rapid navigation and alerts', 'aria-security-suite') . '</label></td></tr>';
+        echo esc_html__('Rapid navigation and alerts', 'aria-security-suite') . '</label><br />';
+        $bAct = Options::getBehavioralAction();
+        echo '<label>' . esc_html__('Action on burst:', 'aria-security-suite') . ' <select name="ariasesu_behavioral_action">';
+        echo '<option value="log" ' . selected($bAct, 'log', false) . '>' . esc_html__('Log & Alert only', 'aria-security-suite') . '</option>';
+        echo '<option value="challenge" ' . selected($bAct, 'challenge', false) . '>' . esc_html__('Proof-of-Work Challenge', 'aria-security-suite') . '</option>';
+        echo '<option value="temp_ban" ' . selected($bAct, 'temp_ban', false) . '>' . esc_html__('30-min Temporary Ban', 'aria-security-suite') . '</option>';
+        echo '</select></label></td></tr>';
         echo '<tr><th scope="row"><label for="ariasesu_rapid_nav">' . esc_html__('Rapid Navigation Threshold', 'aria-security-suite') . '</label></th>';
         echo '<td><input name="ariasesu_rapid_nav" id="ariasesu_rapid_nav" type="number" min="10" max="300" value="' . esc_attr((string) Options::getRapidNavThreshold()) . '" /></td></tr>';
+        echo '<tr><th scope="row">' . esc_html__('Bad Bot Trap (robots.txt)', 'aria-security-suite') . '</th><td>';
+        echo '<label><input type="checkbox" name="ariasesu_bot_trap" value="1" ' . checked(Options::botTrapEnabled(), true, false) . ' /> ';
+        echo esc_html__('Ban scrapers that ignore robots.txt Disallow and visit the hidden trap path', 'aria-security-suite') . '</label><br />';
+        echo '<input type="text" name="ariasesu_bot_trap_slug" class="regular-text" value="' . esc_attr(Options::getBotTrapSlug()) . '" /> ';
+        echo '<span class="description">/' . esc_html(Options::getBotTrapSlug()) . '/</span></td></tr>';
         echo '<tr><th scope="row"><label for="ariasesu_x_frame_options">X-Frame-Options</label></th>';
         echo '<td><input name="ariasesu_x_frame_options" id="ariasesu_x_frame_options" type="text" class="regular-text" value="' . esc_attr(Options::getXFrameOptions()) . '" /></td></tr>';
         echo '<tr><th scope="row">X-Content-Type-Options</th><td>';

@@ -32,8 +32,12 @@ final class IpMatcher
                 }
                 continue;
             }
-            if (self::isValidIp($entry) && hash_equals($entry, $ip)) {
-                return true;
+            if (self::isValidIp($entry)) {
+                $entryBin = @inet_pton($entry);
+                $ipBin = @inet_pton($ip);
+                if ($entryBin !== false && $ipBin !== false && strlen($entryBin) === strlen($ipBin) && hash_equals($entryBin, $ipBin)) {
+                    return true;
+                }
             }
         }
 
@@ -54,7 +58,9 @@ final class IpMatcher
             }
             if (strpos($line, '/') !== false) {
                 [$subnet, $mask] = array_pad(explode('/', $line, 2), 2, '');
-                if (! self::isValidIp($subnet)) {
+                $subnet = trim($subnet);
+                $mask = trim($mask);
+                if (! self::isValidIp($subnet) || $mask === '' || ! ctype_digit($mask)) {
                     continue;
                 }
                 $max = strpos($subnet, ':') !== false ? 128 : 32;
@@ -84,6 +90,11 @@ final class IpMatcher
             return false;
         }
         [$subnet, $mask] = explode('/', $cidr, 2);
+        $subnet = trim($subnet);
+        $mask = trim($mask);
+        if ($mask === '' || ! ctype_digit($mask)) {
+            return false;
+        }
         $mask = (int) $mask;
         $ipBin = @inet_pton($ip);
         $subBin = @inet_pton($subnet);

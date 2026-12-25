@@ -102,6 +102,13 @@ final class SecurityScore
             $score += 4;
         }
 
+        if (! Options::uploadScannerEnabled()) {
+            $recommendations[] = __('Enable the upload security scanner.', 'aria-security-suite');
+        }
+        if (defined('WP_DEBUG') && WP_DEBUG && (! defined('WP_DEBUG_DISPLAY') || WP_DEBUG_DISPLAY)) {
+            $recommendations[] = __('Disable WP_DEBUG_DISPLAY on production sites.', 'aria-security-suite');
+        }
+
         $score = min(100, $score);
         $grade = 'F';
         if ($score >= 90) {

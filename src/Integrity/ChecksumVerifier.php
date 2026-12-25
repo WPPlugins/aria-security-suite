@@ -24,18 +24,19 @@ final class ChecksumVerifier
     /**
      * @return array{ok: bool, mismatches: list<array<string, string>>, checked: int}
      */
-    public static function run(): array
+    public static function run(bool $force = false): array
     {
-        if (! Options::checksumEnabled()) {
+        if (! $force && ! Options::checksumEnabled()) {
             return ['ok' => true, 'mismatches' => [], 'checked' => 0];
         }
+        $started = microtime(true);
         $mismatches = [];
         $checked = 0;
         $core = self::verifyCore();
         $checked += $core['checked'];
         $mismatches = array_merge($mismatches, $core['mismatches']);
 
-        $plugins = self::verifyWpOrgPlugins(40);
+        $plugins = self::verifyWpOrgPlugins(40, $started);
         $checked += $plugins['checked'];
         $mismatches = array_merge($mismatches, $plugins['mismatches']);
 
@@ -64,7 +65,7 @@ final class ChecksumVerifier
             ],
             'https://api.wordpress.org/core/checksums/1.0/'
         );
-        $response = wp_remote_get($url, ['timeout' => 15]);
+        $response = wp_safe_remote_get($url, ['timeout' => 10, 'redirection' => 2]);
         if (is_wp_error($response)) {
             return ['mismatches' => [], 'checked' => 0];
         }
@@ -76,8 +77,8 @@ final class ChecksumVerifier
         $checked = 0;
         $root = wp_normalize_path(ABSPATH);
         foreach ($body['checksums'] as $rel => $md5) {
-            $rel = str_replace('\\', '/', (string) $rel);
-            if (strpos($rel, 'wp-content/') === 0) {
+            $rel = ltrim(str_replace('\\', '/', (string) $rel), '/');
+            if ($rel === '' || strpos($rel, '..') !== false || strpos($rel, 'wp-content/') === 0) {
                 continue;
             }
             $path = $root . $rel;
@@ -86,7 +87,7 @@ final class ChecksumVerifier
             }
             $checked++;
             $actual = md5_file($path);
-            if ($actual !== false && ! hash_equals((string) $md5, $actual)) {
+            if ($actual !== false && ! self::md5Matches($md5, $actual)) {
                 $mismatches[] = [
                     'path' => $rel,
                     'component' => 'core',
@@ -100,7 +101,7 @@ final class ChecksumVerifier
     /**
      * @return array{mismatches: list<array<string, string>>, checked: int}
      */
-    private static function verifyWpOrgPlugins(int $maxPlugins): array
+    private static function verifyWpOrgPlugins(int $maxPlugins, float $started): array
     {
         if (! function_exists('get_plugins')) {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
@@ -109,12 +110,16 @@ final class ChecksumVerifier
         $checked = 0;
         $mismatches = [];
         $count = 0;
+        $isCli = defined('WP_CLI') && WP_CLI;
         foreach ($plugins as $file => $data) {
             if ($count >= $maxPlugins) {
                 break;
             }
+            if (! $isCli && (microtime(true) - $started) > 25.0) {
+                break;
+            }
             $slug = dirname($file);
-            if ($slug === '.' || $slug === '') {
+            if ($slug === '.' || $slug === '' || strpos($slug, '..') !== false) {
                 continue;
             }
             $version = isset($data['Version']) ? (string) $data['Version'] : '';
@@ -127,7 +132,7 @@ final class ChecksumVerifier
                 rawurlencode($slug),
                 rawurlencode($version)
             );
-            $response = wp_remote_get($url, ['timeout' => 10]);
+            $response = wp_safe_remote_get($url, ['timeout' => 5, 'redirection' => 2]);
             if (is_wp_error($response) || (int) wp_remote_retrieve_response_code($response) !== 200) {
                 continue;
             }
@@ -138,15 +143,19 @@ final class ChecksumVerifier
                 if (! is_array($meta) || empty($meta['md5'])) {
                     continue;
                 }
-                $path = $base . '/' . ltrim(str_replace('\\', '/', (string) $rel), '/');
+                $relClean = ltrim(str_replace('\\', '/', (string) $rel), '/');
+                if ($relClean === '' || strpos($relClean, '..') !== false) {
+                    continue;
+                }
+                $path = $base . '/' . $relClean;
                 if (! is_readable($path) || ! is_file($path)) {
                     continue;
                 }
                 $checked++;
                 $actual = md5_file($path);
-                if ($actual !== false && ! hash_equals((string) $meta['md5'], $actual)) {
+                if ($actual !== false && ! self::md5Matches($meta['md5'], $actual)) {
                     $mismatches[] = [
-                        'path' => $slug . '/' . $rel,
+                        'path' => $slug . '/' . $relClean,
                         'component' => 'plugin',
                     ];
                 }
@@ -154,5 +163,26 @@ final class ChecksumVerifier
         }
 
         return ['mismatches' => $mismatches, 'checked' => $checked];
+    }
+
+    /**
+     * WordPress.org plugin checksums can provide a single MD5 string or an array of valid MD5 strings.
+     *
+     * @param mixed $expected
+     */
+    private static function md5Matches($expected, string $actual): bool
+    {
+        if (is_string($expected)) {
+            return $expected !== '' && hash_equals($expected, $actual);
+        }
+        if (is_array($expected)) {
+            foreach ($expected as $candidate) {
+                if (is_string($candidate) && $candidate !== '' && hash_equals($candidate, $actual)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

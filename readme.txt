@@ -5,7 +5,7 @@ Tags: security, firewall, malware-scanner, login, two-factor
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,22 +37,32 @@ Built with clean PHP architecture (PSR-4), a modern AJAX admin experience, and p
 
 * **Hide Login Page** — replace `wp-login.php` with a custom secret URL.
 * **Passwordless Login (Magic Links)** — secure email-based one-time login tokens.
-* **TOTP 2FA** — authenticator-app second factor with backup codes. Works without the Enterprise API. Enroll from your WordPress profile.
+* **TOTP 2FA** — authenticator-app second factor with backup codes. Works without the Enterprise API. Enroll from your WordPress profile. QR codes are generated locally as SVG.
+* **Passkeys / WebAuthn** — register a passkey in the user profile and sign in on `wp-login.php`.
 * **Force TOTP by role** — require authenticator setup for selected roles.
 * **API email 2FA** — optional second factor via your Enterprise API.
 * **Session Manager** — view and remotely destroy active sessions for all users.
+* **Concurrent session limit & idle timeout** — cap simultaneous logins and auto-logout idle sessions.
 * **Device Fingerprinting** — recognize trusted admin devices.
 * **New-device login alerts** — email the account owner when a new browser or country appears.
 * **Admin IP allowlist** — restrict administrator sign-in to specific IPs or CIDRs.
+* **Geo-login restriction** — allow administrator sign-in only from selected countries.
+* **Temporary support access** — create auto-expiring support accounts with one-time login links.
 * **Password policy** — minimum length, letters + numbers, optional Have I Been Pwned check (k-anonymity, opt-in).
 * **Brute-Force Protection** — rate limiting and automatic IP bans on failed logins.
 
 = Firewall & Network (WAF) =
 
 * **Local Web Application Firewall** — inspects requests on the server for SQLi, XSS, path traversal, and wrapper patterns. No API required.
+* **WAF Learning / Monitor-Only mode** — log matches without blocking while you tune rules.
 * **IP allowlist / blocklist** — IPs and CIDR ranges, one per line.
 * **Custom WAF rules** — block or challenge by path, query, or user-agent.
-* **JS challenge page** — lightweight browser check before a hard block.
+* **JS challenge page** — lightweight browser check before a hard block, with optional SHA-256 Proof-of-Work.
+* **Emergency Lockdown (Under Attack)** — one-click lockdown with session revocation and challenge enforcement.
+* **Upload Security Scanner** — block dangerous uploads, double extensions, and embedded PHP/SVG payloads.
+* **404 Burst Auto-Ban** — temporarily ban IPs that probe many missing or sensitive URLs.
+* **Bad Bot Trap** — advertise a `robots.txt` trap path and ban bots that follow it.
+* **Trusted proxy CIDRs** — accept forwarded client IPs only from configured proxies, with optional Cloudflare IP-range sync.
 * **Optional API offload** — send WAF decisions to your Enterprise API when configured.
 * **Cloudflare Integration** — push banned IPs to the Cloudflare edge firewall (CDN level).
 * **Geo-Blocking** — block listed countries or allow only listed countries. Uses CF-IPCountry, then GeoIP, then ip-api.com (24-hour cache).
@@ -66,9 +76,13 @@ Built with clean PHP architecture (PSR-4), a modern AJAX admin experience, and p
 * **Heuristic Malware Scanner** — background scan for suspicious patterns, plus a limited database content check.
 * **Quarantine / restore** — move suspicious files out of the web root and restore them from the admin UI.
 * **File Integrity Monitor** — detect unauthorized changes to core WordPress files.
+* **Core file diff & repair** — compare a modified core file with WordPress.org and restore it after MD5 verification.
+* **Persistence & rogue admin auditor** — detect unexpected admins, cron jobs, and drop-in persistence.
+* **Environment & permissions audit** — review PHP, HTTPS, debug flags, and writable paths.
 * **WordPress.org checksums** — compare core and hosted plugin files with official checksums (opt-in).
 * **Hash Scanner** — verify file hashes against known-good baselines.
 * **Vulnerability Scanner** — optional cloud comparison of installed plugin versions (explicit opt-in).
+* **Free CVE & abandoned plugin scanner** — optional WPVulnerability and WordPress.org plugin-health checks (opt-in).
 
 = Spam & Intrusion Prevention =
 
@@ -81,13 +95,18 @@ Built with clean PHP architecture (PSR-4), a modern AJAX admin experience, and p
 = Monitoring, Logging & Alerts =
 
 * **Live Traffic Monitoring** — real-time request log with IP, path, status codes, and user-agents.
+* **Security Events & Audit Log Explorer** — search, filter, and paginate events, with quick Ban/Allow actions.
+* **14-day Threat Trends** — native SVG chart of recent security events.
+* **Active Lockouts Manager** — review and clear current IP lockouts.
+* **Critical Settings & Admin Guard** — alert on sensitive option, plugin, and administrator changes.
 * **Admin audit log** — plugin, user, role, and Aria setting changes.
 * **Weekly email digest** — score and event counts to the site admin email.
 * **Local CSV / HTML export** — download events or open a local report without the API.
 * **Encrypted local backup** — snapshot of Aria settings and recent events.
+* **Settings JSON export/import** — move non-secret plugin settings between sites.
 * **SQL Query Analyzer** — surface slow or suspicious database queries.
 * **Log Rotation** — automatic cleanup with configurable retention.
-* **Webhooks** — instant alerts to **Slack**, **Telegram**, or custom JSON endpoints.
+* **Webhooks** — instant alerts to **Slack**, **Telegram**, or custom JSON endpoints, with alert cooldown.
 * **Central Reporting** — signed log export to your Enterprise API.
 * **Encrypted Cloud Backup Requests** — trigger cloud backups from the admin panel when the API is configured.
 
@@ -99,13 +118,14 @@ Built with clean PHP architecture (PSR-4), a modern AJAX admin experience, and p
 * **Disable application passwords**.
 * **FORCE_SSL_ADMIN** and secure auth cookies.
 * **Security Headers** — CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy.
+* **CSP Report-Only & violation collector** — try a Content-Security-Policy without blocking, and review collected reports.
 * **Table Prefix Advisor** — guidance for safer database prefixes.
 * **Crypto Vault** — secure storage for API secrets and TOTP material.
 
 = Multisite & WP-CLI =
 
 * **Network admin screen** — per-site security scores and baseline hardening across the network.
-* **WP-CLI** — `wp aria score`, `wp aria scan`, `wp aria checksums`, `wp aria ban add|remove <ip>`, `wp aria export`, `wp aria events`.
+* **WP-CLI** — `wp aria score`, `wp aria scan`, `wp aria checksums`, `wp aria ban add|remove <ip>`, `wp aria export`, `wp aria events`, `wp aria health`, `wp aria lockouts`, `wp aria unblock`, `wp aria persistence`, `wp aria temp-access`, `wp aria repair`, `wp aria settings`, `wp aria lockdown`, `wp aria plugin-health`.
 
 = Optional Enterprise API =
 
@@ -121,7 +141,7 @@ Connect your own API endpoint for WAF offload, heartbeat health checks, hash ver
 2. Activate the plugin through the **Plugins** menu in WordPress.
 3. Complete the **Onboarding Wizard** (opens automatically on first activation).
 4. Review your **Security Score** on the dashboard and apply recommended fixes.
-5. Open **Users → Profile** to enroll in TOTP 2FA.
+5. Open **Users → Profile** to enroll in TOTP 2FA or register a passkey.
 6. *(Optional)* Enter API Base URL, Site ID, and Secret Key under **Connection & API** for cloud features.
 
 = MU-Plugin early load (optional) =
@@ -196,6 +216,30 @@ When the **breached password check** is enabled, the plugin sends the first 5 ch
 
 **Service provider:** Have I Been Pwned — [Privacy](https://haveibeenpwned.com/Privacy).
 
+= Cloudflare official IP ranges (optional) =
+
+When **Sync official Cloudflare IPv4/IPv6 ranges** is enabled (or triggered manually), the plugin fetches the public IP lists from `https://www.cloudflare.com/ips-v4` and `https://www.cloudflare.com/ips-v6` so forwarded IP headers are accepted only from verified Cloudflare edge servers.
+
+**Data sent:** None (standard GET request to public static IP lists).
+
+**Service provider:** Cloudflare, Inc. — [Terms of Use](https://www.cloudflare.com/website-terms/), [Privacy Policy](https://www.cloudflare.com/privacypolicy/).
+
+= WordPress.org Core SVN & Plugin Info API (optional / on-demand) =
+
+When an administrator clicks **View diff** or **Repair from WordPress.org** on a modified core file, the plugin downloads the official file from `https://core.svn.wordpress.org/tags/<version>/...` and verifies its MD5 against official WordPress.org core checksums before displaying a diff or restoring the file. When the free **Vulnerability & Abandoned Plugin Scanner** opt-in is enabled, the plugin also queries `https://api.wordpress.org/plugins/info/1.2/` to detect closed or unmaintained plugins (>2 years without updates).
+
+**Data sent:** WordPress version and installed plugin slugs.
+
+**Service provider:** WordPress.org — [Privacy Policy](https://wordpress.org/about/privacy/).
+
+= WPVulnerability API (optional) =
+
+When the standalone **Free Vulnerability & Abandoned Plugin Scanner** opt-in is enabled (off by default), the plugin queries `https://www.wpvulnerability.net/plugin/<slug>/` to check installed plugin versions against publicly disclosed CVEs without requiring an API key.
+
+**Data sent:** Installed plugin slugs (results cached locally for 12 hours).
+
+**Service provider:** WPVulnerability — [About & Terms](https://www.wpvulnerability.com/).
+
 = User-configured webhooks (optional) =
 
 When you add Slack, Telegram, or generic webhook URLs under **Alerts & Notifications**, the plugin POSTs JSON alert payloads to those URLs when security events occur.
@@ -218,11 +262,15 @@ No. Remote API calls, vulnerability scanning, Cloudflare blocking, geo lookups, 
 
 = Does it work without the Enterprise API? =
 
-Yes. Local WAF, TOTP, hide login, honeypots, malware scanner, quarantine, session manager, traffic monitoring, hardening, audit log, and exports work fully standalone.
+Yes. Local WAF, TOTP, passkeys, hide login, honeypots, malware scanner, quarantine, session manager, traffic monitoring, hardening, audit log, and exports work fully standalone.
 
 = How do I enable authenticator 2FA? =
 
-Open **Users → Profile**, generate a TOTP secret, add it to your authenticator app, and confirm with a 6-digit code. Store the backup codes shown once.
+Open **Users → Profile**, generate a TOTP secret, add it to your authenticator app, and confirm with a 6-digit code. Store the backup codes shown once. The QR code is generated locally; no third-party QR service is used.
+
+= How do I enable passkeys? =
+
+Open **Users → Profile**, register a passkey, then use the passkey button on `wp-login.php`. Passkeys stay on the device or password manager you choose.
 
 = What if I forget my hidden login URL? =
 
@@ -242,9 +290,21 @@ The score analyzes enabled protections (local WAF, TOTP, hide login, headers, ha
 
 = Are there WP-CLI commands? =
 
-Yes: `wp aria score`, `wp aria scan`, `wp aria checksums`, `wp aria ban add|remove <ip>`, `wp aria export`, and `wp aria events`.
+Yes: `wp aria score`, `wp aria scan`, `wp aria checksums`, `wp aria ban add|remove <ip>`, `wp aria export`, `wp aria events`, `wp aria health`, `wp aria lockouts`, `wp aria unblock`, `wp aria persistence`, `wp aria temp-access`, `wp aria repair`, `wp aria settings`, `wp aria lockdown`, and `wp aria plugin-health`.
 
 == Changelog ==
+
+= 1.5.0 =
+* Security: Fixed strict-types `TypeError` in REST API nonce checks (`RestApi`, `SessionManager`, `HoneypotService`), `is_user_logged_in()` hook timing on `plugins_loaded`, Stored XSS escaping in `admin.js`, client IP header spoofing defaults, Magic Link feature-flag & 2FA bypass, Honeypot fake-login token leak, WAF `wp-cron.php` & URL-encoding bypasses, Brute-Force failed-login counting, Vault v2 key derivation using `wp_salt('auth')`, SSRF hardening (`wp_safe_remote_*`, `redirection => 0`), and CSV formula neutralization.
+* Added: Emergency Lockdown (Under Attack) mode with one-click session revocation and PoW enforcement.
+* Added: Local pure-PHP SVG QR Code generator for TOTP 2FA enrollment (no third-party API).
+* Added: Passkeys / WebAuthn Level 2 (ES256 & RS256) registration in user profiles and sign-in on `wp-login.php`.
+* Added: Temporary Support Access accounts with auto-expiring login links and automatic user cleanup.
+* Added: SHA-256 browser Proof-of-Work challenge page, WAF Learning/Monitor-Only mode, Upload Security Scanner, 404 Burst Auto-Ban, Bad Bot Trap (`robots.txt`), Geo-Login Restriction, and Trusted Proxy CIDR / Cloudflare IP range sync.
+* Added: Security Events & Audit Log Explorer (search, filter, paginate, quick Ban/Allow), native SVG 14-day Threat Trends chart, Active Lockouts Manager, and Critical Settings & Admin Guard.
+* Added: Concurrent Session Limit and Idle Session Auto-Logout policy.
+* Added: One-click WordPress Core File Diff & MD5-verified Repair, Persistence & Rogue Admin Auditor, Environment & File Permissions Health Audit, Free WPVulnerability & Abandoned/Closed Plugin Scanner, CSP Report-Only & Violation Collector, Webhook Alert Cooldown, Local Backup Manager, and Settings JSON Export/Import.
+* Added: 4 new WordPress 6.9+ Abilities API endpoints, 9 new WP-CLI commands (`wp aria health|lockouts|unblock|persistence|temp-access|repair|settings|lockdown|plugin-health`), automated CLI test suite (`tests/run-tests.php`), full RTL admin CSS, `.pot` template, and Persian (`fa_IR`) translations.
 
 = 1.4.0 =
 * Changed: Requires WordPress 6.8 or newer and PHP 8.2 or newer. Tested on WordPress 7.1 with PHP 8.4 and PHP 8.5.
@@ -310,6 +370,9 @@ Yes: `wp aria score`, `wp aria scan`, `wp aria checksums`, `wp aria ban add|remo
 * WAF offload, HMAC signing, Hash scanner, Remote Logging.
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+Major security hardening and feature update: Passkeys/WebAuthn, local TOTP QR codes, Emergency Lockdown Mode, Proof-of-Work challenge, Upload Scanner, Core Repair, Event Explorer, free CVE/abandoned plugin checks, RTL & Persian translations.
 
 = 1.4.0 =
 Requires WordPress 6.8+ and PHP 8.2+. Tested on WordPress 7.1. Sites on older PHP stay on 1.3.0.

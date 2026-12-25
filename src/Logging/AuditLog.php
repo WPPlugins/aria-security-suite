@@ -92,7 +92,34 @@ final class AuditLog
         if (strpos($option, 'ariasesu_') !== 0) {
             return;
         }
-        if (in_array($option, ['ariasesu_log_queue', 'ariasesu_last_heartbeat', 'ariasesu_last_heartbeat_ok'], true)) {
+        $ignored = [
+            'ariasesu_log_queue',
+            'ariasesu_last_heartbeat',
+            'ariasesu_last_heartbeat_ok',
+            'ariasesu_bulk_plugin_report',
+            'ariasesu_bulk_plugin_report_ts',
+            'ariasesu_last_digest',
+            'ariasesu_infected_files',
+            'ariasesu_db_infections',
+            'ariasesu_last_malware_scan',
+            'ariasesu_checksum_mismatches',
+            'ariasesu_checksum_last_run',
+            'ariasesu_bans_cursor',
+            'ariasesu_global_bans',
+            'ariasesu_vulnerable_plugins',
+            'ariasesu_virtual_patches',
+            'ariasesu_schema_version',
+            'ariasesu_legacy_migrated_v125',
+            'ariasesu_temp_bans',
+            'ariasesu_csp_violations',
+            'ariasesu_persistence_baseline',
+            'ariasesu_persistence_report',
+            'ariasesu_cf_ip_ranges',
+            'ariasesu_cf_ip_ranges_ts',
+            'ariasesu_lockdown_since',
+            'ariasesu_plugin_health_report',
+        ];
+        if (in_array($option, $ignored, true)) {
             return;
         }
         self::record('settings_changed', 'Aria setting updated', ['option' => $option]);

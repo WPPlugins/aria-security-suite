@@ -30,20 +30,30 @@ final class LocalWaf
         if (IpAccessList::isAllowlisted()) {
             return null;
         }
-        if (is_user_logged_in() && current_user_can('manage_options')) {
+        if (function_exists('is_user_logged_in') && is_user_logged_in() && current_user_can('manage_options')) {
             return null;
         }
 
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
         $server = $_SERVER;
-        $path = strtolower(RequestSanitizer::requestPath($server));
-        $query = strtolower(RequestSanitizer::serverString($server, 'QUERY_STRING'));
+        $rawUri = isset($server['REQUEST_URI']) ? (string) wp_unslash($server['REQUEST_URI']) : '';
+        $rawQuery = isset($server['QUERY_STRING']) ? (string) wp_unslash($server['QUERY_STRING']) : '';
+        $decodedPath = self::decodeForInspection((string) (wp_parse_url($rawUri, PHP_URL_PATH) ?: '/'), false);
+        $decodedQuery = self::decodeForInspection($rawQuery, true);
+        $path = strtolower($decodedPath);
+        $query = strtolower($decodedQuery);
         $ua = strtolower(RequestSanitizer::userAgent($server));
-        $hay = $query . "\n" . $path . "\n" . self::safePostHaystack();
 
-        foreach (self::signatures() as $reason => $pattern) {
-            if (preg_match($pattern, $hay) === 1) {
-                return ['action' => 'block', 'reason' => $reason];
+        // Do not run XSS/SQLi body signatures against Aria's own CSP violation report collector.
+        $isCspReport = strpos($path, '/aria-security-suite/v1/csp-report') !== false
+            || strpos($query, 'aria-security-suite/v1/csp-report') !== false;
+        if (! $isCspReport) {
+            $hay = $query . "\n" . $path . "\n" . self::safePostHaystack();
+
+            foreach (self::signatures() as $reason => $pattern) {
+                if (preg_match($pattern, $hay) === 1) {
+                    return ['action' => 'block', 'reason' => $reason];
+                }
             }
         }
 
@@ -54,10 +64,12 @@ final class LocalWaf
             }
         }
 
-        foreach (Options::getVirtualPatches() as $rule) {
-            $hit = self::matchCustomRule($rule, $path, $query, $ua);
-            if ($hit !== null) {
-                return $hit;
+        if (Options::virtualPatchEnabled()) {
+            foreach (Options::getVirtualPatches() as $rule) {
+                $hit = self::matchCustomRule($rule, $path, $query, $ua);
+                if ($hit !== null) {
+                    return $hit;
+                }
             }
         }
 
@@ -98,7 +110,7 @@ final class LocalWaf
     private static function signatures(): array
     {
         return [
-            'sqli_union' => '/union\s+select/i',
+            'sqli_union' => '/union(?:\s+all|\s*\/\*.*?\*\/)*\s+select/is',
             'sqli_schema' => '/information_schema/i',
             'sqli_outfile' => '/into\s+(out|dump)file/i',
             'sqli_sleep' => '/\b(sleep|benchmark)\s*\(/i',
@@ -113,19 +125,35 @@ final class LocalWaf
         ];
     }
 
+    private static function decodeForInspection(string $value, bool $plusAsSpace = false): string
+    {
+        $decoded = $value;
+        for ($i = 0; $i < 2; $i++) {
+            $next = $plusAsSpace ? urldecode($decoded) : rawurldecode($decoded);
+            if ($next === $decoded) {
+                break;
+            }
+            $decoded = $next;
+        }
+
+        return str_replace("\0", '', $decoded);
+    }
+
     private static function safePostHaystack(): string
     {
-        if (empty($_POST) || ! is_array($_POST)) {
-            return '';
-        }
         $parts = [];
-        foreach ($_POST as $key => $value) {
-            $key = (string) $key;
-            if (preg_match('/pass|card|cvv|secret|token|auth/i', $key)) {
-                continue;
-            }
-            if (is_string($value)) {
-                $parts[] = $key . '=' . substr($value, 0, 512);
+        $budget = 16384;
+        if (! empty($_POST) && is_array($_POST)) {
+            self::flattenPost($_POST, '', $parts, $budget, 0);
+        }
+
+        // Inspect raw JSON/XML request bodies when $_POST is empty.
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        $contentType = strtolower(RequestSanitizer::serverString($_SERVER, 'CONTENT_TYPE'));
+        if ($budget > 0 && ($contentType !== '' && (strpos($contentType, 'json') !== false || strpos($contentType, 'xml') !== false))) {
+            $rawBody = @file_get_contents('php://input', false, null, 0, $budget);
+            if (is_string($rawBody) && $rawBody !== '') {
+                $parts[] = self::decodeForInspection($rawBody);
             }
         }
 
@@ -133,11 +161,53 @@ final class LocalWaf
     }
 
     /**
+     * @param array<mixed> $data
+     * @param list<string> $parts
+     */
+    private static function flattenPost(array $data, string $prefix, array &$parts, int &$budget, int $depth): void
+    {
+        if ($depth > 5 || $budget <= 0) {
+            return;
+        }
+        foreach ($data as $key => $value) {
+            if ($budget <= 0) {
+                return;
+            }
+            $fullKey = $prefix === '' ? (string) $key : $prefix . '[' . (string) $key . ']';
+            if (is_array($value)) {
+                self::flattenPost($value, $fullKey, $parts, $budget, $depth + 1);
+                continue;
+            }
+            if (is_scalar($value)) {
+                $unslashed = (string) wp_unslash((string) $value);
+                $chunk = substr(self::decodeForInspection($unslashed, true), 0, min(2048, $budget));
+                $entry = $fullKey . '=' . $chunk;
+                $parts[] = $entry;
+                $budget -= strlen($entry);
+            }
+        }
+    }
+
+    /**
      * @param array{action: string, reason: string} $decision
      */
     public static function enforce(array $decision): void
     {
+        if ($decision['action'] === 'challenge' && Options::wafChallengeEnabled() && ChallengePage::hasPassed()) {
+            return;
+        }
+
         $ip = ClientIp::get();
+        if (Options::getWafMode() === 'monitor') {
+            RemoteLogger::log('waf_monitor', 'info', 'Local WAF monitor match (not blocked)', [
+                'ip' => $ip,
+                'reason' => $decision['reason'],
+                'action' => $decision['action'],
+            ]);
+
+            return;
+        }
+
         RemoteLogger::log('waf_block', 'warning', 'Local WAF matched', [
             'ip' => $ip,
             'reason' => $decision['reason'],
@@ -148,9 +218,10 @@ final class LocalWaf
             'reason' => $decision['reason'],
         ]);
 
-        if ($decision['action'] === 'challenge' && Options::wafChallengeEnabled() && ! ChallengePage::hasPassed()) {
+        if ($decision['action'] === 'challenge' && Options::wafChallengeEnabled()) {
             ChallengePage::renderAndExit();
         }
+        do_action('ariasesu_waf_blocked', $ip, $decision['reason']);
         IpAccessList::deny();
     }
 }

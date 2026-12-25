@@ -8,9 +8,12 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
+use AriaSecuritySuite\Auth\QrCodeSvg;
 use AriaSecuritySuite\Auth\Totp;
 use AriaSecuritySuite\Auth\TwoFactor;
+use AriaSecuritySuite\Auth\WebAuthn;
 use AriaSecuritySuite\Crypto\Vault;
+use AriaSecuritySuite\Settings\Options;
 
 final class ProfileFields
 {
@@ -20,6 +23,28 @@ final class ProfileFields
         add_action('edit_user_profile', [self::class, 'render']);
         add_action('personal_options_update', [self::class, 'save']);
         add_action('edit_user_profile_update', [self::class, 'save']);
+        add_action('admin_enqueue_scripts', [self::class, 'enqueueProfileAssets']);
+    }
+
+    public static function enqueueProfileAssets(string $hook): void
+    {
+        if (! Options::passkeysEnabled()) {
+            return;
+        }
+        if ($hook !== 'profile.php' && $hook !== 'user-edit.php') {
+            return;
+        }
+        wp_enqueue_script(
+            'aria-security-suite-webauthn',
+            plugins_url('assets/webauthn.js', ARIASECU_PLUGIN_FILE),
+            [],
+            ARIASECU_VERSION,
+            ['in_footer' => true]
+        );
+        wp_localize_script('aria-security-suite-webauthn', 'ariasesuWebAuthn', [
+            'root' => esc_url_raw(rest_url('aria-security-suite/v1/webauthn/')),
+            'nonce' => wp_create_nonce('wp_rest'),
+        ]);
     }
 
     public static function render(\WP_User $user): void
@@ -45,13 +70,47 @@ final class ProfileFields
                 echo esc_html__('Generate a new authenticator secret', 'aria-security-suite') . '</label>';
             } else {
                 $uri = Totp::provisioningUri($pending, $user->user_login, wp_parse_url(home_url(), PHP_URL_HOST) ?: 'WordPress');
+                $qrSvg = QrCodeSvg::render($uri, 180);
+                if ($qrSvg !== '') {
+                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    echo '<p>' . $qrSvg . '</p>';
+                }
                 echo '<p><code>' . esc_html($pending) . '</code></p>';
-                echo '<p class="description">' . esc_html__('Add this secret to your authenticator app, then enter a code to confirm.', 'aria-security-suite') . '</p>';
+                echo '<p class="description">' . esc_html__('Scan the QR code (generated locally) or add this secret to your authenticator app, then enter a 6-digit code to confirm.', 'aria-security-suite') . '</p>';
                 echo '<p><input type="text" name="ariasesu_totp_confirm" class="regular-text" autocomplete="one-time-code" placeholder="123456" /></p>';
-                echo '<p><a href="' . esc_url($uri) . '">' . esc_html__('Open otpauth URI', 'aria-security-suite') . '</a></p>';
+                echo '<p><label><input type="checkbox" name="ariasesu_totp_cancel" value="1" /> ' . esc_html__('Cancel pending setup', 'aria-security-suite') . '</label></p>';
+                echo '<p><a href="' . esc_url($uri, ['otpauth']) . '">' . esc_html__('Open otpauth URI', 'aria-security-suite') . '</a></p>';
+                $errMsg = get_transient('ariasesu_totp_err_' . $user->ID);
+                if (is_string($errMsg) && $errMsg !== '') {
+                    delete_transient('ariasesu_totp_err_' . $user->ID);
+                    echo '<div class="notice notice-error inline"><p>' . esc_html($errMsg) . '</p></div>';
+                }
             }
         }
         echo '</td></tr>';
+
+        if (Options::passkeysEnabled() && $user->ID === get_current_user_id()) {
+            $creds = WebAuthn::getUserCredentials($user->ID);
+            echo '<tr><th scope="row">' . esc_html__('Passkeys (WebAuthn)', 'aria-security-suite') . '</th><td>';
+            if ($creds !== []) {
+                echo '<ul style="margin-top:0;">';
+                foreach ($creds as $cred) {
+                    $label = (string) ($cred['label'] ?? 'Passkey');
+                    $created = (int) ($cred['created_at'] ?? 0);
+                    $cid = (string) ($cred['id'] ?? '');
+                    echo '<li><strong>' . esc_html($label) . '</strong>';
+                    if ($created > 0) {
+                        echo ' <span class="description">(' . esc_html(wp_date('Y-m-d', $created)) . ')</span>';
+                    }
+                    echo ' <button type="button" class="button-link ariasesu-passkey-delete" data-id="' . esc_attr($cid) . '">' . esc_html__('Remove', 'aria-security-suite') . '</button></li>';
+                }
+                echo '</ul>';
+            }
+            echo '<p><input type="text" id="ariasesu-passkey-label" class="regular-text" placeholder="' . esc_attr__('Device label (e.g. MacBook Touch ID)', 'aria-security-suite') . '" /> ';
+            echo '<button type="button" id="ariasesu-passkey-register" class="button">' . esc_html__('Register new passkey', 'aria-security-suite') . '</button></p>';
+            echo '<p id="ariasesu-passkey-reg-status" class="description"></p>';
+            echo '</td></tr>';
+        }
 
         if (user_can($user, 'manage_options')) {
             echo '<tr><th scope="row">' . esc_html__('API email 2FA', 'aria-security-suite') . '</th><td>';
@@ -83,31 +142,44 @@ final class ProfileFields
             update_user_meta($userId, 'ariasesu_totp_pending', Totp::generateSecret());
         }
 
+        if (! empty($_POST['ariasesu_totp_cancel'])) {
+            delete_user_meta($userId, 'ariasesu_totp_pending');
+        }
+
         if (! empty($_POST['ariasesu_totp_disable'])) {
             delete_user_meta($userId, 'ariasesu_totp_secret');
             delete_user_meta($userId, 'ariasesu_totp_enabled');
             delete_user_meta($userId, 'ariasesu_totp_pending');
             delete_user_meta($userId, 'ariasesu_totp_backups');
+            delete_user_meta($userId, 'ariasesu_totp_last_step');
+            delete_transient('ariasesu_score_cache');
         }
 
         $confirm = isset($_POST['ariasesu_totp_confirm']) ? sanitize_text_field((string) wp_unslash($_POST['ariasesu_totp_confirm'])) : '';
         $pending = (string) get_user_meta($userId, 'ariasesu_totp_pending', true);
-        if ($confirm !== '' && $pending !== '' && Totp::verify($pending, $confirm)) {
-            try {
-                $stored = Vault::encrypt($pending);
-            } catch (\Throwable $e) {
-                $stored = $pending;
+        if ($confirm !== '' && $pending !== '') {
+            $step = Totp::verifyWithStep($pending, $confirm);
+            if ($step !== null) {
+                try {
+                    $stored = Vault::encrypt($pending);
+                } catch (\Throwable $e) {
+                    $stored = $pending;
+                }
+                update_user_meta($userId, 'ariasesu_totp_secret', $stored);
+                update_user_meta($userId, 'ariasesu_totp_enabled', '1');
+                update_user_meta($userId, 'ariasesu_totp_last_step', $step);
+                delete_user_meta($userId, 'ariasesu_totp_pending');
+                delete_transient('ariasesu_score_cache');
+                $codes = Totp::generateBackupCodes();
+                $hashes = [];
+                foreach ($codes as $code) {
+                    $hashes[] = wp_hash_password($code);
+                }
+                update_user_meta($userId, 'ariasesu_totp_backups', $hashes);
+                update_user_meta($userId, 'ariasesu_totp_backup_once', $codes);
+            } else {
+                set_transient('ariasesu_totp_err_' . $userId, __('Invalid or expired authenticator code. TOTP was not enabled.', 'aria-security-suite'), 120);
             }
-            update_user_meta($userId, 'ariasesu_totp_secret', $stored);
-            update_user_meta($userId, 'ariasesu_totp_enabled', '1');
-            delete_user_meta($userId, 'ariasesu_totp_pending');
-            $codes = Totp::generateBackupCodes();
-            $hashes = [];
-            foreach ($codes as $code) {
-                $hashes[] = wp_hash_password($code);
-            }
-            update_user_meta($userId, 'ariasesu_totp_backups', $hashes);
-            update_user_meta($userId, 'ariasesu_totp_backup_once', $codes);
         }
 
         if (user_can($userId, 'manage_options')) {
@@ -118,7 +190,18 @@ final class ProfileFields
             } else {
                 delete_user_meta($userId, 'ariasesu_2fa_enabled');
                 delete_user_meta($userId, 'ariasesu_2fa_challenge');
+                $remaining = get_users([
+                    'role' => 'administrator',
+                    'number' => 1,
+                    'fields' => 'ID',
+                    'meta_key' => 'ariasesu_2fa_enabled',
+                    'meta_value' => '1',
+                ]);
+                if ($remaining === []) {
+                    update_option('ariasesu_2fa_enabled', false, false);
+                }
             }
+            delete_transient('ariasesu_score_cache');
         }
     }
 }

@@ -19,46 +19,65 @@ final class RateLimiter
 
     public static function hit(string $bucket, int $riskScore = 0): int
     {
+        $hits = self::hitRaw($bucket, $riskScore);
+
+        return min($hits, self::maxHitsForRisk($riskScore));
+    }
+
+    public static function hitRaw(string $bucket, int $riskScore = 0): int
+    {
         global $wpdb;
-        $table = Tables::rate();
         $windowStart = (int) floor(time() / self::WINDOW) * self::WINDOW;
+        $riskScore = max(0, min(100, $riskScore));
+
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $row = $wpdb->get_row(
+        $wpdb->query(
             $wpdb->prepare(
-                'SELECT id, hits FROM %i WHERE bucket = %s AND window_start = %d',
+                'INSERT INTO %i (bucket, window_start, hits, risk_score) VALUES (%s, %d, 1, %d)
+                 ON DUPLICATE KEY UPDATE hits = hits + 1, risk_score = GREATEST(risk_score, VALUES(risk_score))',
+                Tables::rate(),
+                $bucket,
+                $windowStart,
+                $riskScore
+            )
+        );
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        return (int) $wpdb->get_var(
+            $wpdb->prepare(
+                'SELECT hits FROM %i WHERE bucket = %s AND window_start = %d',
                 Tables::rate(),
                 $bucket,
                 $windowStart
-            ),
-            ARRAY_A
+            )
         );
-        $maxHits = self::maxHitsForRisk($riskScore);
-        if (! $row) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $wpdb->insert(
-                $table,
-                [
-                    'bucket' => $bucket,
-                    'window_start' => $windowStart,
-                    'hits' => 1,
-                    'risk_score' => $riskScore,
-                ],
-                ['%s', '%d', '%d', '%d']
-            );
+    }
 
-            return 1;
-        }
-        $hits = (int) $row['hits'] + 1;
+    public static function clearBucket(string $bucket): void
+    {
+        global $wpdb;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $wpdb->update(
-            $table,
-            ['hits' => $hits, 'risk_score' => $riskScore],
-            ['id' => (int) $row['id']],
-            ['%d', '%d'],
-            ['%d']
+        $wpdb->query(
+            $wpdb->prepare(
+                'DELETE FROM %i WHERE bucket = %s',
+                Tables::rate(),
+                $bucket
+            )
         );
+    }
 
-        return min($hits, $maxHits);
+    public static function pruneOld(int $maxAgeSeconds = 86400): int
+    {
+        global $wpdb;
+        $cutoff = time() - max(self::WINDOW, $maxAgeSeconds);
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        return (int) $wpdb->query(
+            $wpdb->prepare(
+                'DELETE FROM %i WHERE window_start < %d',
+                Tables::rate(),
+                $cutoff
+            )
+        );
     }
 
     public static function isLimited(string $bucket, int $riskScore = 0): bool

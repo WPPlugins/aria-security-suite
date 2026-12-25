@@ -36,7 +36,7 @@ final class OnboardingWizard
 
     public static function redirectIfNeeded(): void
     {
-        if (wp_doing_ajax() || ! current_user_can('manage_options')) {
+        if (wp_doing_ajax() || is_network_admin() || ! current_user_can('manage_options')) {
             return;
         }
 
@@ -62,9 +62,8 @@ final class OnboardingWizard
 
         $level = isset($_POST['level']) ? sanitize_text_field((string) wp_unslash($_POST['level'])) : 'basic';
 
-        // Apply settings based on level
+        // Apply settings based on level (keep Login Honeypot and Hide Login opt-in to prevent accidental lockouts).
         if ($level === 'basic' || $level === 'medium' || $level === 'strict') {
-            Options::setHoneypotLoginEnabled(true);
             Options::setFormHoneypotEnabled(true);
             Options::setLocalWafEnabled(true);
             Options::setAuditLogEnabled(true);
@@ -74,7 +73,6 @@ final class OnboardingWizard
 
         if ($level === 'medium' || $level === 'strict') {
             Options::setXmlrpcMode('disabled');
-            Options::setHideLoginEnabled(true);
             Options::setScannerEnabled(true);
             Options::setChecksumEnabled(true);
             Options::setHardeningUserEnumEnabled(true);
@@ -89,7 +87,6 @@ final class OnboardingWizard
             Options::setBehavioralAnalysisEnabled(true);
             Options::setHardeningRestLockEnabled(true);
             Options::setPasswordPolicyEnabled(true);
-            Options::setAutoQuarantineEnabled(true);
             Options::setEmailDigestEnabled(true);
             \AriaSecuritySuite\Reporting\EmailDigest::syncSchedule();
             if (is_ssl()) {
@@ -99,6 +96,7 @@ final class OnboardingWizard
         }
 
         update_option('ariasesu_onboarding_done', true, false);
+        delete_transient('ariasesu_score_cache');
 
         wp_send_json_success(['redirect' => admin_url('admin.php?page=aria-security-suite')]);
     }
@@ -134,7 +132,7 @@ final class OnboardingWizard
         echo '<label class="ariasesu-level-card">';
         echo '<input type="radio" name="ariasesu_level" value="medium">';
         echo '<strong>' . esc_html__('Medium - Recommended', 'aria-security-suite') . '</strong>';
-        echo '<p>' . esc_html__('Disable XML-RPC, hide login, and file scanner.', 'aria-security-suite') . '</p>';
+        echo '<p>' . esc_html__('Disable XML-RPC, file scanner, official checksums, and hardening. (Hide Login stays opt-in to prevent accidental lockouts.)', 'aria-security-suite') . '</p>';
         echo '</label>';
 
         echo '<label class="ariasesu-level-card">';

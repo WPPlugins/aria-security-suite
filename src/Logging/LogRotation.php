@@ -9,6 +9,7 @@ if (! defined('ABSPATH')) {
 }
 
 use AriaSecuritySuite\Database\EventsRepository;
+use AriaSecuritySuite\Ids\RateLimiter;
 use AriaSecuritySuite\Settings\Options;
 
 /**
@@ -25,5 +26,6 @@ final class LogRotation
     {
         $days = Options::getLogRetentionDays();
         EventsRepository::deleteOlderThanDays($days);
+        RateLimiter::pruneOld();
     }
 }

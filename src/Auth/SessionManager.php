@@ -49,7 +49,7 @@ final class SessionManager
         }
         $nonce = isset($_SERVER['HTTP_X_WP_NONCE']) ? sanitize_text_field(wp_unslash((string) $_SERVER['HTTP_X_WP_NONCE'])) : '';
 
-        return wp_verify_nonce($nonce, 'wp_rest');
+        return wp_verify_nonce($nonce, 'wp_rest') !== false;
     }
 
     public static function getSessions(WP_REST_Request $request): WP_REST_Response
@@ -58,6 +58,8 @@ final class SessionManager
         $all = $request->get_param('all') === '1' || $request->get_param('all') === 'true';
         $currentUser = get_current_user_id();
         $currentSession = wp_get_session_token();
+        $currentVerifier = is_string($currentSession) && $currentSession !== '' ? hash('sha256', $currentSession) : '';
+        $now = time();
 
         $userIds = [];
         if ($all) {
@@ -80,17 +82,27 @@ final class SessionManager
             if (! $user) {
                 continue;
             }
-            $manager = WP_Session_Tokens::get_instance($uid);
-            foreach ($manager->get_all() as $token => $session) {
+            $rawSessions = get_user_meta($uid, 'session_tokens', true);
+            if (! is_array($rawSessions)) {
+                continue;
+            }
+            foreach ($rawSessions as $verifier => $session) {
+                if (! is_string($verifier) || ! is_array($session)) {
+                    continue;
+                }
+                $expiration = isset($session['expiration']) ? (int) $session['expiration'] : 0;
+                if ($expiration > 0 && $expiration <= $now) {
+                    continue;
+                }
                 $activeSessions[] = [
                     'user_id' => $uid,
                     'user_login' => $user->user_login,
-                    'token_hash' => hash('sha256', $token),
-                    'ip' => $session['ip'] ?? 'Unknown',
-                    'ua' => $session['ua'] ?? 'Unknown',
-                    'login' => $session['login'] ?? 0,
-                    'expiration' => $session['expiration'] ?? 0,
-                    'is_current' => $uid === $currentUser && $token === $currentSession,
+                    'token_hash' => self::publicSessionId($uid, $verifier),
+                    'ip' => isset($session['ip']) ? (string) $session['ip'] : 'Unknown',
+                    'ua' => isset($session['ua']) ? (string) $session['ua'] : 'Unknown',
+                    'login' => isset($session['login']) ? (int) $session['login'] : 0,
+                    'expiration' => $expiration,
+                    'is_current' => $uid === $currentUser && $currentVerifier !== '' && hash_equals($currentVerifier, $verifier),
                 ];
             }
         }
@@ -107,19 +119,37 @@ final class SessionManager
             return new WP_REST_Response(['error' => 'Missing token hash'], 400);
         }
 
-        $manager = WP_Session_Tokens::get_instance($userId);
-        $sessions = $manager->get_all();
+        $rawSessions = get_user_meta($userId, 'session_tokens', true);
+        if (! is_array($rawSessions)) {
+            return new WP_REST_Response(['ok' => false], 404);
+        }
 
         $destroyed = false;
-        foreach ($sessions as $token => $session) {
+        foreach ($rawSessions as $verifier => $session) {
             unset($session);
-            if (hash('sha256', $token) === $targetHash) {
-                $manager->destroy($token);
+            if (! is_string($verifier)) {
+                continue;
+            }
+            if (hash_equals(self::publicSessionId($userId, $verifier), $targetHash)) {
+                unset($rawSessions[$verifier]);
                 $destroyed = true;
                 break;
             }
         }
 
+        if ($destroyed) {
+            if ($rawSessions === []) {
+                delete_user_meta($userId, 'session_tokens');
+            } else {
+                update_user_meta($userId, 'session_tokens', $rawSessions);
+            }
+        }
+
         return new WP_REST_Response(['ok' => $destroyed], $destroyed ? 200 : 404);
+    }
+
+    private static function publicSessionId(int $userId, string $verifier): string
+    {
+        return hash_hmac('sha256', $userId . '|' . $verifier, wp_salt('auth'));
     }
 }

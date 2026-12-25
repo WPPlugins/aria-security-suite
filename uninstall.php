@@ -93,6 +93,34 @@ $ariasesu_opts = [
     'ariasesu_cf_zone_id',
     'ariasesu_cf_api_token',
     'ariasesu_magic_link_enabled',
+    'ariasesu_waf_mode',
+    'ariasesu_pow_difficulty',
+    'ariasesu_upload_scanner_enabled',
+    'ariasesu_404_monitor_enabled',
+    'ariasesu_404_threshold',
+    'ariasesu_404_ban_minutes',
+    'ariasesu_csp_report_only',
+    'ariasesu_csp_violations',
+    'ariasesu_trusted_proxy_cidrs',
+    'ariasesu_sync_cf_ips',
+    'ariasesu_cf_ip_ranges',
+    'ariasesu_cf_ip_ranges_ts',
+    'ariasesu_alert_cooldown',
+    'ariasesu_passkeys_enabled',
+    'ariasesu_temp_bans',
+    'ariasesu_temp_access',
+    'ariasesu_persistence_baseline',
+    'ariasesu_persistence_report',
+    'ariasesu_lockdown_mode',
+    'ariasesu_lockdown_since',
+    'ariasesu_geo_login_countries',
+    'ariasesu_bot_trap_enabled',
+    'ariasesu_bot_trap_slug',
+    'ariasesu_max_sessions',
+    'ariasesu_idle_timeout_minutes',
+    'ariasesu_behavioral_action',
+    'ariasesu_free_vuln_scanner_enabled',
+    'ariasesu_plugin_health_report',
 ];
 
 foreach ($ariasesu_opts as $ariasesu_opt) {
@@ -115,6 +143,49 @@ foreach ($ariasesu_legacy_opts as $ariasesu_legacy_opt) {
 
 delete_transient('ariasesu_quota_cache');
 delete_transient('ariasesu_ua_bad_rules');
+delete_transient('ariasesu_score_cache');
+delete_transient('ariasesu_as_checked');
+delete_transient('ariasesu_migration_lock');
+
+if (is_multisite()) {
+    delete_site_option('ariasesu_network_hardening');
+}
+
+$ariasesu_user_meta_keys = [
+    'ariasesu_2fa_challenge',
+    'ariasesu_2fa_enabled',
+    'ariasesu_device_fp',
+    'ariasesu_last_login_fp',
+    'ariasesu_last_login_ip',
+    'ariasesu_totp_backup_once',
+    'ariasesu_totp_backups',
+    'ariasesu_totp_enabled',
+    'ariasesu_totp_last_step',
+    'ariasesu_totp_pending',
+    'ariasesu_totp_secret',
+    'ariasesu_webauthn_creds',
+    'ariasesu_session_activity',
+    '_ariasesu_temp_expires',
+    '_ariasesu_temp_creator',
+];
+
+foreach ($ariasesu_user_meta_keys as $ariasesu_meta_key) {
+    delete_metadata('user', 0, $ariasesu_meta_key, '', true);
+}
+
+$ariasesu_cron_hooks = [
+    'ariasesu_cron_heartbeat',
+    'ariasesu_cron_sync',
+    'ariasesu_cron_integrity',
+    'ariasesu_cron_log_rotate',
+    'ariasesu_cron_vuln_scan',
+    'ariasesu_cron_malware_scan',
+    'ariasesu_cron_email_digest',
+];
+
+foreach ($ariasesu_cron_hooks as $ariasesu_hook) {
+    wp_clear_scheduled_hook($ariasesu_hook);
+}
 
 global $wpdb;
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange

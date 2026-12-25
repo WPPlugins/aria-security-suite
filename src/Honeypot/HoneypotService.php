@@ -9,6 +9,7 @@ if (! defined('ABSPATH')) {
 }
 
 use AriaSecuritySuite\Api\Client;
+use AriaSecuritySuite\Firewall\IpAccessList;
 use AriaSecuritySuite\Ip\ClientIp;
 use AriaSecuritySuite\Logging\RemoteLogger;
 use AriaSecuritySuite\Reporting\WebhookNotifier;
@@ -26,6 +27,7 @@ final class HoneypotService
     {
         add_filter('login_url', [self::class, 'appendLoginToken'], 10, 3);
         add_action('login_init', [self::class, 'onLoginInit'], 0);
+        add_action('login_form', [self::class, 'renderLoginTokenField']);
         add_action('login_enqueue_scripts', [self::class, 'enqueueLoginStyles']);
         add_filter('comment_form_default_fields', [self::class, 'commentHoneypotField']);
         add_filter('preprocess_comment', [self::class, 'validateCommentHoneypot'], 5);
@@ -54,11 +56,39 @@ final class HoneypotService
         if (! is_string($loginUrl)) {
             return '';
         }
-        if (! Options::honeypotLoginEnabled()) {
+        if (! Options::honeypotLoginEnabled() || ! is_user_logged_in()) {
             return $loginUrl;
         }
 
         return add_query_arg('wsec_token', Options::getLoginSecret(), $loginUrl);
+    }
+
+    public static function renderLoginTokenField(): void
+    {
+        if (! Options::honeypotLoginEnabled()) {
+            return;
+        }
+        $secret = Options::getLoginSecret();
+        $token = self::submittedToken();
+        if (($token !== '' && hash_equals($secret, $token)) || IpAccessList::isAllowlisted()) {
+            echo '<input type="hidden" name="wsec_token" value="' . esc_attr($secret) . '" />';
+        }
+    }
+
+    private static function submittedToken(): string
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing
+        if (isset($_POST['wsec_token']) && is_string($_POST['wsec_token'])) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing
+            return sanitize_text_field(wp_unslash($_POST['wsec_token']));
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        if (isset($_GET['wsec_token']) && is_string($_GET['wsec_token'])) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            return sanitize_text_field(wp_unslash($_GET['wsec_token']));
+        }
+
+        return '';
     }
 
     public static function onLoginInit(): void
@@ -66,15 +96,14 @@ final class HoneypotService
         if (! Options::honeypotLoginEnabled()) {
             return;
         }
-        if (is_user_logged_in()) {
+        if (is_user_logged_in() || IpAccessList::isAllowlisted()) {
             return;
         }
         if (self::isWhitelistedLoginFlow()) {
             return;
         }
         $secret = Options::getLoginSecret();
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $token = isset($_GET['wsec_token']) ? sanitize_text_field(wp_unslash((string) $_GET['wsec_token'])) : '';
+        $token = self::submittedToken();
         if ($token !== '' && hash_equals($secret, $token)) {
             return;
         }
@@ -102,9 +131,9 @@ final class HoneypotService
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             $n = sanitize_text_field(wp_unslash((string) $_REQUEST['_wpnonce']));
 
-            return wp_verify_nonce($n, 'log-out');
+            return wp_verify_nonce($n, 'log-out') !== false;
         }
-        if (in_array($action, ['rp', 'resetpass', 'lostpassword', 'register', 'confirmaction'], true)) {
+        if (in_array($action, ['rp', 'resetpass', 'lostpassword', 'register', 'confirmaction', 'postpass', 'passwordless', 'passwordless_verify', 'ariasesu_temp_login'], true)) {
             return true;
         }
 
@@ -128,6 +157,7 @@ final class HoneypotService
             ]);
         }
         WebhookNotifier::maybeAlert('high', 'Honeypot: blocked IP reported to API', ['ip' => $ip, 'reason' => $reason]);
+        do_action('ariasesu_ip_banned', $ip, $reason);
     }
 
     private static function renderFakeLoginAndExit(): void
@@ -142,7 +172,7 @@ final class HoneypotService
         nocache_headers();
         status_header(200);
         header('Content-Type: text/html; charset=' . get_bloginfo('charset'));
-        $action = esc_url(wp_login_url('', true));
+        $action = esc_url(site_url('wp-login.php', 'login_post'));
         echo '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">';
         wp_print_styles(['aria-security-suite-honeypot-login']);
         echo '<title>' . esc_html__('Log In', 'aria-security-suite') . '</title>';

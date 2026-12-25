@@ -21,6 +21,7 @@ final class PasswordPolicy
         add_filter('registration_errors', [self::class, 'onRegistration'], 10, 3);
         add_action('validate_password_reset', [self::class, 'onReset'], 10, 2);
         add_filter('woocommerce_process_registration_errors', [self::class, 'onWooRegistration'], 10, 4);
+        add_filter('rest_pre_insert_user', [self::class, 'onRestInsertUser'], 10, 2);
     }
 
     /**
@@ -32,7 +33,7 @@ final class PasswordPolicy
     {
         unset($update);
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
-        $pass = isset($_POST['pass1']) ? (string) wp_unslash($_POST['pass1']) : '';
+        $pass = isset($_POST['pass1']) && is_string($_POST['pass1']) ? (string) wp_unslash($_POST['pass1']) : '';
         if ($pass === '') {
             return;
         }
@@ -46,8 +47,8 @@ final class PasswordPolicy
     {
         unset($userEmail);
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
-        $pass = isset($_POST['user_pass']) ? (string) wp_unslash($_POST['user_pass']) : '';
-        if ($pass === '' && isset($_POST['pass1'])) {
+        $pass = isset($_POST['user_pass']) && is_string($_POST['user_pass']) ? (string) wp_unslash($_POST['user_pass']) : '';
+        if ($pass === '' && isset($_POST['pass1']) && is_string($_POST['pass1'])) {
             // phpcs:ignore WordPress.Security.NonceVerification.Missing
             $pass = (string) wp_unslash($_POST['pass1']);
         }
@@ -63,12 +64,46 @@ final class PasswordPolicy
      */
     public static function onReset($errors, $user): void
     {
-        unset($user);
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
-        $pass = isset($_POST['pass1']) ? (string) wp_unslash($_POST['pass1']) : '';
+        $pass = isset($_POST['pass1']) && is_string($_POST['pass1']) ? (string) wp_unslash($_POST['pass1']) : '';
         if ($pass !== '') {
-            self::addErrors($errors, $pass, '');
+            $login = $user instanceof \WP_User ? (string) $user->user_login : '';
+            self::addErrors($errors, $pass, $login);
         }
+    }
+
+    /**
+     * Enforce password policy on REST API user creation and updates.
+     *
+     * @param \stdClass        $preparedUser
+     * @param \WP_REST_Request $request
+     * @return \stdClass|\WP_Error
+     */
+    public static function onRestInsertUser($preparedUser, $request)
+    {
+        if (! Options::passwordPolicyEnabled() || ! ($request instanceof \WP_REST_Request)) {
+            return $preparedUser;
+        }
+        $pass = $request->get_param('password');
+        if (! is_string($pass) || $pass === '') {
+            return $preparedUser;
+        }
+        $login = isset($preparedUser->user_login) ? (string) $preparedUser->user_login : '';
+        if ($login === '' && ! empty($preparedUser->ID)) {
+            $existing = get_userdata((int) $preparedUser->ID);
+            if ($existing instanceof \WP_User) {
+                $login = (string) $existing->user_login;
+            }
+        }
+        $errors = new \WP_Error();
+        self::addErrors($errors, $pass, $login);
+        if ($errors->has_errors()) {
+            $errors->add_data(['status' => 400]);
+
+            return $errors;
+        }
+
+        return $preparedUser;
     }
 
     /**
@@ -101,7 +136,8 @@ final class PasswordPolicy
             return;
         }
         $min = Options::getPasswordMinLength();
-        if (strlen($password) < $min) {
+        $length = function_exists('mb_strlen') ? mb_strlen($password, 'UTF-8') : strlen($password);
+        if ($length < $min) {
             $errors->add(
                 'ariasesu_pass_len',
                 sprintf(

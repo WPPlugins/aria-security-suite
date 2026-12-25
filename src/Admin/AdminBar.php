@@ -14,10 +14,6 @@ final class AdminBar
 {
     public static function register(): void
     {
-        if (! current_user_can('manage_options')) {
-            return;
-        }
-
         add_action('admin_bar_menu', [self::class, 'addNodes'], 99);
         add_action('wp_enqueue_scripts', [self::class, 'enqueueStyles']);
         add_action('admin_enqueue_scripts', [self::class, 'enqueueStyles']);
@@ -39,9 +35,19 @@ final class AdminBar
 
     public static function addNodes(WP_Admin_Bar $wp_admin_bar): void
     {
-        $scoreData = SecurityScore::calculate();
+        if (! current_user_can('manage_options')) {
+            return;
+        }
+        $scoreData = get_transient('ariasesu_score_cache');
+        if (! is_array($scoreData) || ! isset($scoreData['score'], $scoreData['grade'])) {
+            $scoreData = SecurityScore::calculate();
+            set_transient('ariasesu_score_cache', $scoreData, 5 * MINUTE_IN_SECONDS);
+        }
         $grade = strtolower($scoreData['grade']);
-        $scoreText = esc_html__('Security', 'aria-security-suite') . ': ' . $scoreData['grade'];
+        $lockdown = \AriaSecuritySuite\Firewall\LockdownMode::isActive();
+        $scoreText = $lockdown
+            ? esc_html__('LOCKDOWN ACTIVE', 'aria-security-suite')
+            : esc_html__('Security', 'aria-security-suite') . ': ' . $scoreData['grade'];
 
         // Main parent node
         $wp_admin_bar->add_node([
@@ -49,7 +55,7 @@ final class AdminBar
             'title' => '<span class="ab-icon"></span><span class="ab-label">' . $scoreText . '</span>',
             'href' => admin_url('admin.php?page=aria-security-suite'),
             'meta' => [
-                'class' => 'ariasesu-grade-' . $grade,
+                'class' => $lockdown ? 'ariasesu-grade-f' : 'ariasesu-grade-' . $grade,
                 'title' => esc_html__('Enterprise Security', 'aria-security-suite')
             ]
         ]);

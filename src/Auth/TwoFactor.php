@@ -17,18 +17,24 @@ final class TwoFactor
 {
     public static function register(): void
     {
-        add_filter('wp_authenticate_user', [self::class, 'verifyChallenge'], 999, 2);
+        // Run after WordPress core password verification (priority 20) so wrong passwords cannot
+        // enumerate 2FA status, trigger API emails, burn TOTP steps, or consume backup codes.
+        add_filter('authenticate', [self::class, 'verifyChallenge'], 30, 3);
         add_action('login_form', [self::class, 'renderOtpField']);
         add_action('admin_init', [self::class, 'enforceEnrollment']);
+        add_filter('rest_authentication_errors', [self::class, 'enforceEnrollmentRest'], 99);
         add_filter('authenticate', [self::class, 'restrictAdminIp'], 40, 3);
     }
 
     /**
-     * @param \WP_User|\WP_Error $user
+     * @param \WP_User|\WP_Error|null $user
+     * @param mixed                   $username
+     * @param mixed                   $password
+     * @return \WP_User|\WP_Error|null
      */
-    public static function verifyChallenge($user, $password = '')
+    public static function verifyChallenge($user, $username = '', $password = '')
     {
-        unset($password);
+        unset($username, $password);
         if ($user instanceof \WP_Error) {
             return $user;
         }
@@ -38,10 +44,6 @@ final class TwoFactor
 
         if (self::userHasTotp($user)) {
             return self::verifyTotp($user);
-        }
-
-        if (self::mustEnroll($user)) {
-            return $user;
         }
 
         if (! Options::isConfigured()) {
@@ -56,22 +58,41 @@ final class TwoFactor
 
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $code = isset($_POST['ariasesu_otp']) ? sanitize_text_field((string) wp_unslash($_POST['ariasesu_otp'])) : '';
-        $challengeId = (string) get_user_meta($user->ID, 'ariasesu_2fa_challenge', true);
-
-        if ($challengeId === '') {
-            $client = new Client();
-            $send = $client->postJson('/v1/2fa/send', [
-                'user_id' => $user->ID,
-                'channel' => 'email',
-            ]);
-            if ($send['ok'] && is_array($send['body']) && ! empty($send['body']['challenge_id'])) {
-                update_user_meta($user->ID, 'ariasesu_2fa_challenge', (string) $send['body']['challenge_id']);
-            }
-
-            return new \WP_Error('ariasesu_2fa', __('Enter the verification code that was sent to you.', 'aria-security-suite'));
+        $storedChallenge = get_user_meta($user->ID, 'ariasesu_2fa_challenge', true);
+        $challengeId = '';
+        $challengeTs = 0;
+        if (is_array($storedChallenge)) {
+            $challengeId = (string) ($storedChallenge['id'] ?? '');
+            $challengeTs = (int) ($storedChallenge['ts'] ?? 0);
+        } elseif (is_string($storedChallenge) && $storedChallenge !== '') {
+            $challengeId = $storedChallenge;
+            $challengeTs = 0;
         }
 
-        if ($code === '') {
+        // Expire stale challenges after 10 minutes so admins are never permanently locked out.
+        if ($challengeId !== '' && ($challengeTs === 0 || (time() - $challengeTs) > 600)) {
+            delete_user_meta($user->ID, 'ariasesu_2fa_challenge');
+            $challengeId = '';
+        }
+
+        if ($challengeId === '' || $code === '') {
+            if ($challengeId === '') {
+                $client = new Client();
+                $send = $client->postJson('/v1/2fa/send', [
+                    'user_id' => $user->ID,
+                    'channel' => 'email',
+                ]);
+                if (! $send['ok'] || ! is_array($send['body']) || empty($send['body']['challenge_id'])) {
+                    return new \WP_Error('ariasesu_2fa', __('Could not send verification code. Please try again shortly.', 'aria-security-suite'));
+                }
+                update_user_meta($user->ID, 'ariasesu_2fa_challenge', [
+                    'id' => (string) $send['body']['challenge_id'],
+                    'ts' => time(),
+                ]);
+
+                return new \WP_Error('ariasesu_2fa', __('Enter the verification code that was sent to you.', 'aria-security-suite'));
+            }
+
             return new \WP_Error('ariasesu_2fa', __('Verification code required.', 'aria-security-suite'));
         }
 
@@ -113,7 +134,7 @@ final class TwoFactor
 
     public static function enforceEnrollment(): void
     {
-        if (! is_user_logged_in()) {
+        if (! is_user_logged_in() || wp_doing_ajax() || wp_doing_cron()) {
             return;
         }
         $user = wp_get_current_user();
@@ -124,11 +145,41 @@ final class TwoFactor
             return;
         }
         global $pagenow;
-        if (in_array($pagenow, ['profile.php', 'user-edit.php'], true)) {
+        if ($pagenow === 'profile.php') {
             return;
         }
         wp_safe_redirect(admin_url('profile.php?ariasesu_totp=1'));
         exit;
+    }
+
+    /**
+     * @param \WP_Error|null|true $result
+     * @return \WP_Error|null|true
+     */
+    public static function enforceEnrollmentRest($result)
+    {
+        if (is_wp_error($result) || ! is_user_logged_in()) {
+            return $result;
+        }
+        $user = wp_get_current_user();
+        if (self::mustEnroll($user) && ! self::userHasTotp($user)) {
+            $route = '';
+            if (isset($GLOBALS['wp']) && $GLOBALS['wp'] instanceof \WP && ! empty($GLOBALS['wp']->query_vars['rest_route'])) {
+                $route = (string) $GLOBALS['wp']->query_vars['rest_route'];
+            } elseif (isset($_SERVER['REQUEST_URI'])) {
+                $route = sanitize_text_field((string) wp_unslash($_SERVER['REQUEST_URI']));
+            }
+            if (strpos($route, '/aria-security-suite/v1/webauthn/') !== false) {
+                return $result;
+            }
+            return new \WP_Error(
+                'ariasesu_totp_enroll_required',
+                __('Two-factor authentication enrollment is required before using the REST API.', 'aria-security-suite'),
+                ['status' => 403]
+            );
+        }
+
+        return $result;
     }
 
     public static function renderOtpField(): void
@@ -139,7 +190,7 @@ final class TwoFactor
 
     public static function userHasTotp(\WP_User $user): bool
     {
-        return self::secretFor($user) !== '' && (bool) get_user_meta($user->ID, 'ariasesu_totp_enabled', true);
+        return (bool) get_user_meta($user->ID, 'ariasesu_totp_enabled', true);
     }
 
     public static function secretFor(\WP_User $user): string
@@ -187,8 +238,17 @@ final class TwoFactor
             return new \WP_Error('ariasesu_2fa', __('Authenticator code required.', 'aria-security-suite'));
         }
         $secret = self::secretFor($user);
-        if (Totp::verify($secret, $code)) {
-            return $user;
+        if ($secret !== '') {
+            $step = Totp::verifyWithStep($secret, $code);
+            if ($step !== null) {
+                $lastStep = (int) get_user_meta($user->ID, 'ariasesu_totp_last_step', true);
+                if ($step <= $lastStep) {
+                    return new \WP_Error('ariasesu_2fa', __('This authenticator code has already been used. Wait for the next code.', 'aria-security-suite'));
+                }
+                update_user_meta($user->ID, 'ariasesu_totp_last_step', $step);
+
+                return $user;
+            }
         }
         $backups = get_user_meta($user->ID, 'ariasesu_totp_backups', true);
         if (is_array($backups)) {
@@ -200,6 +260,10 @@ final class TwoFactor
                     return $user;
                 }
             }
+        }
+
+        if ($secret === '') {
+            return new \WP_Error('ariasesu_2fa', __('Two-factor secret could not be decrypted. Use a backup code or contact an administrator.', 'aria-security-suite'));
         }
 
         return new \WP_Error('ariasesu_2fa', __('Invalid authenticator code.', 'aria-security-suite'));

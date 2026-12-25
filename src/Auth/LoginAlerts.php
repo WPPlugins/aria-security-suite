@@ -34,7 +34,8 @@ final class LoginAlerts
         $ip = ClientIp::get();
         $ua = RequestSanitizer::userAgent($server);
         $country = RequestSanitizer::countryCode($server);
-        $fp = hash('sha256', $ua . '|' . $country);
+        $netHint = $country !== '' ? $country : self::ipPrefix($ip);
+        $fp = hash('sha256', $ua . '|' . $netHint);
         $prev = get_user_meta($user->ID, 'ariasesu_last_login_fp', true);
         update_user_meta($user->ID, 'ariasesu_last_login_fp', $fp);
         update_user_meta($user->ID, 'ariasesu_last_login_ip', $ip);

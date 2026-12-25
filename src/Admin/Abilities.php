@@ -94,6 +94,7 @@ final class Abilities
                         'idempotent' => true,
                     ],
                     'public' => true,
+                    'show_in_rest' => true,
                 ],
             ]
         );
@@ -116,7 +117,7 @@ final class Abilities
                     $counts = \AriaSecuritySuite\Database\EventsRepository::countsByTypeSince(time() - DAY_IN_SECONDS);
 
                     return [
-                        'counts_24h' => $counts,
+                        'counts_24h' => $counts !== [] ? $counts : new \stdClass(),
                         'total_24h' => array_sum($counts),
                     ];
                 },
@@ -126,6 +127,7 @@ final class Abilities
                 'meta' => [
                     'annotations' => ['readonly' => true, 'destructive' => false, 'idempotent' => true],
                     'public' => true,
+                    'show_in_rest' => true,
                 ],
             ]
         );
@@ -152,6 +154,7 @@ final class Abilities
                 'meta' => [
                     'annotations' => ['readonly' => true, 'destructive' => false, 'idempotent' => true],
                     'public' => true,
+                    'show_in_rest' => true,
                 ],
             ]
         );
@@ -186,6 +189,7 @@ final class Abilities
                 'meta' => [
                     'annotations' => ['readonly' => true, 'destructive' => false, 'idempotent' => true],
                     'public' => true,
+                    'show_in_rest' => true,
                 ],
             ]
         );
@@ -207,7 +211,7 @@ final class Abilities
                     'required' => ['rogue_admins_count', 'changed_mu_plugins', 'changed_dropins', 'new_cron_hooks'],
                 ],
                 'execute_callback' => static function (): array {
-                    $report = \AriaSecuritySuite\Integrity\PersistenceAuditor::runAudit();
+                    $report = \AriaSecuritySuite\Integrity\PersistenceAuditor::runAudit(false);
 
                     return [
                         'rogue_admins_count' => count((array) ($report['rogue_admins'] ?? [])),
@@ -222,6 +226,7 @@ final class Abilities
                 'meta' => [
                     'annotations' => ['readonly' => true, 'destructive' => false, 'idempotent' => true],
                     'public' => true,
+                    'show_in_rest' => true,
                 ],
             ]
         );

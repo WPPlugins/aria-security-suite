@@ -10,6 +10,7 @@ if (! defined('ABSPATH')) {
 
 use AriaSecuritySuite\Firewall\TrustedProxySync;
 use AriaSecuritySuite\Settings\Options;
+use AriaSecuritySuite\Util\IpMatcher;
 use AriaSecuritySuite\Util\RequestSanitizer;
 
 /**
@@ -58,9 +59,13 @@ final class ClientIp
     private static function resolveForwardedFor(string $headerValue): string
     {
         $parts = array_reverse(array_map('trim', explode(',', $headerValue)));
+        $trustedCidrs = TrustedProxySync::allTrustedCidrs();
         $fallback = '';
         foreach ($parts as $candidate) {
             if ($candidate === '' || ! self::isValidIp($candidate)) {
+                continue;
+            }
+            if ($trustedCidrs !== [] && IpMatcher::matches($candidate, $trustedCidrs)) {
                 continue;
             }
             if ($fallback === '') {

@@ -71,12 +71,29 @@ final class EmailDigest
                 count($infected)
             );
         }
+        $dbHits = get_option('ariasesu_db_infections', []);
+        if (is_array($dbHits) && $dbHits !== []) {
+            $lines[] = sprintf(
+                /* translators: %d: DB record count */
+                __('Suspicious database records: %d', 'aria-security-suite'),
+                count($dbHits)
+            );
+        }
+        $vulns = get_option('ariasesu_vulnerable_plugins', []);
+        if (is_array($vulns) && $vulns !== []) {
+            $lines[] = sprintf(
+                /* translators: %d: vulnerable plugin count */
+                __('Vulnerable plugins flagged: %d', 'aria-security-suite'),
+                count($vulns)
+            );
+        }
         $subject = sprintf(
             /* translators: %s: site name */
             __('[%s] Weekly security digest', 'aria-security-suite'),
             wp_specialchars_decode((string) get_option('blogname'), ENT_QUOTES)
         );
-        wp_mail($to, $subject, implode("\n", $lines));
-        update_option('ariasesu_last_digest', time(), false);
+        if (wp_mail($to, $subject, implode("\n", $lines))) {
+            update_option('ariasesu_last_digest', time(), false);
+        }
     }
 }

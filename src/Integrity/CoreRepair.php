@@ -26,8 +26,21 @@ final class CoreRepair
             return ['ok' => false, 'error' => 'invalid_path'];
         }
         $localPath = wp_normalize_path(ABSPATH) . $clean;
-        if (! is_file($localPath) || ! is_readable($localPath)) {
+        if (is_link($localPath) || ! is_file($localPath) || ! is_readable($localPath)) {
             return ['ok' => false, 'error' => 'local_file_missing'];
+        }
+        $realRoot = realpath(ABSPATH);
+        $realLocal = realpath($localPath);
+        if ($realRoot === false || $realLocal === false) {
+            return ['ok' => false, 'error' => 'root_invalid'];
+        }
+        $normRoot = trailingslashit(wp_normalize_path($realRoot));
+        $normLocal = wp_normalize_path($realLocal);
+        $inside = PHP_OS_FAMILY === 'Windows'
+            ? stripos($normLocal, $normRoot) === 0
+            : strpos($normLocal, $normRoot) === 0;
+        if (! $inside) {
+            return ['ok' => false, 'error' => 'outside_abspath'];
         }
 
         $official = self::fetchVerifiedOfficialFile($clean);
@@ -75,14 +88,44 @@ final class CoreRepair
         if (! $inside) {
             return ['ok' => false, 'error' => 'outside_abspath'];
         }
+        if (is_link($localPath)) {
+            return ['ok' => false, 'error' => 'symlink_refused'];
+        }
+        if (file_exists($localPath)) {
+            $realTarget = realpath($localPath);
+            if ($realTarget === false) {
+                return ['ok' => false, 'error' => 'outside_abspath'];
+            }
+            $normTarget = wp_normalize_path($realTarget);
+            $targetInside = PHP_OS_FAMILY === 'Windows'
+                ? stripos($normTarget, $normRoot) === 0
+                : strpos($normTarget, $normRoot) === 0;
+            if (! $targetInside) {
+                return ['ok' => false, 'error' => 'outside_abspath'];
+            }
+        }
 
         $official = self::fetchVerifiedOfficialFile($clean);
         if (! $official['ok'] || ! isset($official['content'])) {
             return ['ok' => false, 'error' => (string) ($official['error'] ?? 'fetch_failed')];
         }
 
-        if (@file_put_contents($localPath, (string) $official['content']) === false) {
+        // Write atomically via sibling temp file to prevent truncated live PHP files.
+        $tmpFile = dirname($localPath) . '/.ariasesu-repair-' . bin2hex(random_bytes(6)) . '.tmp';
+        if (@file_put_contents($tmpFile, (string) $official['content'], LOCK_EX) === false) {
+            @unlink($tmpFile);
+
             return ['ok' => false, 'error' => 'write_failed'];
+        }
+        if (! @rename($tmpFile, $localPath)) {
+            $ok = @file_put_contents($localPath, (string) $official['content'], LOCK_EX) !== false;
+            @unlink($tmpFile);
+            if (! $ok) {
+                return ['ok' => false, 'error' => 'write_failed'];
+            }
+        }
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($localPath, true);
         }
 
         // Remove repaired file from cached checksum mismatches.
@@ -125,10 +168,12 @@ final class CoreRepair
      */
     private static function fetchVerifiedOfficialFile(string $cleanRel): array
     {
-        $version = (string) get_bloginfo('version');
-        $locale = get_locale();
+        $version = function_exists('wp_get_wp_version')
+            ? (string) wp_get_wp_version()
+            : (isset($GLOBALS['wp_version']) ? (string) $GLOBALS['wp_version'] : (string) get_bloginfo('version'));
+        // core.svn.wordpress.org serves canonical en_US core files, so verify against the en_US checksum manifest.
         $checksumUrl = add_query_arg(
-            ['version' => $version, 'locale' => $locale],
+            ['version' => $version, 'locale' => 'en_US'],
             'https://api.wordpress.org/core/checksums/1.0/'
         );
         $csRes = wp_safe_remote_get($checksumUrl, ['timeout' => 10, 'redirection' => 2]);

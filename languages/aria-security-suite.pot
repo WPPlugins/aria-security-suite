@@ -1,1580 +1,2298 @@
+# Copyright (C) 2026 Alireza Aminzadeh
+# This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Aria Security Suite 1.5.0\n"
+"Project-Id-Version: Aria Security Suite 1.5.1\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/aria-security-suite\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-25T12:52:36+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: aria-security-suite\n"
 
-msgid ".htaccess Permissions"
+#. Plugin Name of the plugin
+#: aria-security-suite.php
+msgid "Aria Security Suite"
 msgstr ""
 
-msgid "2FA / Authenticator code"
+#. Plugin URI of the plugin
+#: aria-security-suite.php
+msgid "https://ariacoder.ir/aria-security-suite-wordpress/"
 msgstr ""
 
-msgid "30-min Temporary Ban"
+#. Description of the plugin
+#: aria-security-suite.php
+msgid "Standalone WordPress security: local WAF, TOTP 2FA, malware scanner, hardening, and optional Enterprise API."
 msgstr ""
 
-msgid "404 Scanner Auto-Ban"
+#. Author of the plugin
+#: aria-security-suite.php
+msgid "Alireza Aminzadeh"
 msgstr ""
 
-msgid "API & Connection"
+#. Author URI of the plugin
+#: aria-security-suite.php
+msgid "https://github.com/alireza-aminzadeh"
 msgstr ""
 
-msgid "API Base URL"
-msgstr ""
-
-msgid "API Configuration"
-msgstr ""
-
-msgid "API Connected"
-msgstr ""
-
-msgid "API Disconnected"
-msgstr ""
-
-msgid "API Key"
-msgstr ""
-
-msgid "API Quota"
-msgstr ""
-
-msgid "API Setup"
-msgstr ""
-
-msgid "API email 2FA"
-msgstr ""
-
-msgid "Accept current baseline"
-msgstr ""
-
-msgid "Access Blocked"
-msgstr ""
-
-msgid "Access Expired"
-msgstr ""
-
-msgid "Access denied."
-msgstr ""
-
-msgid "Access from your country is not allowed."
-msgstr ""
-
-msgid "Account"
-msgstr ""
-
-msgid "Action"
-msgstr ""
-
-msgid "Action Scheduler"
-msgstr ""
-
-msgid "Action Scheduler not found — only WP-Cron is active. Recommendation: composer require woocommerce/action-scheduler"
-msgstr ""
-
-msgid "Action on burst:"
-msgstr ""
-
-msgid "Actions"
-msgstr ""
-
-msgid "Active Lockouts & Temporary Bans"
-msgstr ""
-
-msgid "Active sessions"
-msgstr ""
-
-msgid "Active since %s."
-msgstr ""
-
-msgid "Admin Device Fingerprint"
-msgstr ""
-
-msgid "Admin IP allowlist"
-msgstr ""
-
-msgid "Admin audit log"
-msgstr ""
-
-msgid "Administrator"
-msgstr ""
-
-msgid "Administrator sign-in is not allowed from this IP."
-msgstr ""
-
-msgid "Advanced SQL pattern analysis: Hardening menu or ARIASECU_QUERY_ANALYSIS constant in wp-config.php"
-msgstr ""
-
-msgid "Alert Cooldown (seconds)"
-msgstr ""
-
-msgid "Alerts & Notifications"
-msgstr ""
-
-msgid "All levels"
-msgstr ""
-
-msgid "All security events (excl. traffic)"
-msgstr ""
-
-msgid "Allow only listed countries"
-msgstr ""
-
-msgid "Allow passwordless email login"
-msgstr ""
-
-msgid "Allow passwordless login via Passkeys / Touch ID / hardware security keys (register in Users → Profile)"
-msgstr ""
-
-msgid "Allowlist"
-msgstr ""
-
-msgid "Application passwords"
-msgstr ""
-
-msgid "Apply baseline hardening (file editor, user enumeration, XML-RPC, local WAF) to all sites"
-msgstr ""
-
-msgid "Aria"
-msgstr ""
-
-msgid "Aria Emergency Lockdown Mode is ACTIVE."
-msgstr ""
-
-msgid "Aria Network"
-msgstr ""
-
-msgid "Aria Network Security"
-msgstr ""
-
-msgid "Aria Security"
-msgstr ""
-
-msgid "Aria Security Report"
-msgstr ""
-
+#. translators: 1: required WordPress version, 2: required PHP version, 3: current WordPress version, 4: current PHP version
+#: aria-security-suite.php:40
+#, php-format
 msgid "Aria Security Suite needs WordPress %1$s or newer and PHP %2$s or newer. This site is running WordPress %3$s and PHP %4$s, so protection is paused."
 msgstr ""
 
-msgid "Aria Setup"
-msgstr ""
-
-msgid "Aria Status"
-msgstr ""
-
-msgid "Aria malware scanner identified suspicious items:"
-msgstr ""
-
-msgid "Aria two-factor authentication"
-msgstr ""
-
-msgid "Authenticator QR Code"
-msgstr ""
-
-msgid "Authenticator app (TOTP)"
-msgstr ""
-
-msgid "Authenticator code required."
-msgstr ""
-
-msgid "Author"
-msgstr ""
-
-msgid "Auto-quarantine"
-msgstr ""
-
-msgid "Auto-refresh (5s)"
-msgstr ""
-
-msgid "Bad Bot Trap (robots.txt)"
-msgstr ""
-
-msgid "Ban IP"
-msgstr ""
-
-msgid "Ban minutes"
-msgstr ""
-
-msgid "Ban scrapers that ignore robots.txt Disallow and visit the hidden trap path"
-msgstr ""
-
-msgid "Basic"
-msgstr ""
-
-msgid "Basic security with honeypots and light settings. No significant changes."
-msgstr ""
-
-msgid "Behavioral Analysis"
-msgstr ""
-
-msgid "Block / Challenge (Active Protection)"
-msgstr ""
-
-msgid "Block ?author=1 and /wp/v2/users for guests"
-msgstr ""
-
-msgid "Block PHP execution in the uploads directory"
-msgstr ""
-
-msgid "Block double extensions, MIME spoofing, embedded PHP, and unsafe SVG/XML uploads"
-msgstr ""
-
-msgid "Block listed countries"
-msgstr ""
-
-msgid "Block user enumeration."
-msgstr ""
-
-msgid "Blocked URI"
-msgstr ""
-
-msgid "Blocklist"
-msgstr ""
-
-msgid "Browser"
-msgstr ""
-
-msgid "CSP Report-Only Mode"
-msgstr ""
-
-msgid "CSP Violation Reports"
-msgstr ""
-
-msgid "Cached ranges: %d"
-msgstr ""
-
-msgid "Central Actions"
-msgstr ""
-
-msgid "Check"
-msgstr ""
-
-msgid "Check installed plugins daily against WPVulnerability API and WordPress.org (opt-in, no API key required)"
-msgstr ""
-
-msgid "Checkout blocked for security reasons."
-msgstr ""
-
-msgid "Checks for unrecognized administrator accounts, MU-plugins, Drop-ins, and new cron hooks."
-msgstr ""
-
-msgid "Checksum mismatches"
-msgstr ""
-
-msgid "Checksums & quarantine"
-msgstr ""
-
-msgid "Clear reports"
-msgstr ""
-
-msgid "Click Refresh list to view active temporary accounts."
-msgstr ""
-
-msgid "Click below to sign in with your temporary access link."
-msgstr ""
-
-msgid "Click load to fetch sessions."
-msgstr ""
-
-msgid "Click load to inspect active lockouts."
-msgstr ""
-
-msgid "Click the button below to complete your sign-in."
-msgstr ""
-
-msgid "Cloud Firewall & CDN"
-msgstr ""
-
-msgid "Cloudflare"
-msgstr ""
-
-msgid "Collector endpoint:"
-msgstr ""
-
-msgid "Comment blocked."
-msgstr ""
-
-msgid "Comments and Registration"
-msgstr ""
-
-msgid "Compare core and wp.org plugin files with official checksums"
-msgstr ""
-
-msgid "Complete Sign-In"
-msgstr ""
-
-msgid "Configure security headers."
-msgstr ""
-
-msgid "Confirm Sign-In"
-msgstr ""
-
-msgid "Connection Status"
-msgstr ""
-
-msgid "Connection Test (Health)"
-msgstr ""
-
-msgid "Continue"
-msgstr ""
-
-msgid "Could not read file permissions."
-msgstr ""
-
-msgid "Could not send verification code. Please try again shortly."
-msgstr ""
-
-msgid "Country codes"
-msgstr ""
-
-msgid "Create edge firewall rules when an IP is banned"
-msgstr ""
-
-msgid "Create encrypted local backup"
-msgstr ""
-
-msgid "Create temporary link"
-msgstr ""
-
-msgid "Created"
-msgstr ""
-
-msgid "Credentials & API Address"
-msgstr ""
-
-msgid "Cron & Action Scheduler"
-msgstr ""
-
-msgid "Current mode: %1$04o (recommended: %2$04o or stricter)."
-msgstr ""
-
-msgid "Current score from 0 to 100."
-msgstr ""
-
-msgid "Custom prefix (%s) is in use."
-msgstr ""
-
-msgid "Custom rules"
-msgstr ""
-
-msgid "Daily Cron: core file monitor, official checksums, and heuristic malware scan."
-msgstr ""
-
-msgid "Dashboard"
-msgstr ""
-
-msgid "Database Table Prefix"
-msgstr ""
-
-msgid "Database records:"
-msgstr ""
-
-msgid "Default prefix (wp_) is in use."
-msgstr ""
-
-msgid "Delete"
-msgstr ""
-
-msgid "Details"
-msgstr ""
-
-msgid "Device label (e.g. MacBook Touch ID)"
-msgstr ""
-
-msgid "Difficulty (leading hex zeros, 2–5)"
-msgstr ""
-
-msgid "Directive"
-msgstr ""
-
-msgid "Disable Lockdown Mode"
-msgstr ""
-
-msgid "Disable TOTP"
-msgstr ""
-
-msgid "Disable WP_DEBUG_DISPLAY on production sites."
-msgstr ""
-
-msgid "Disable XML-RPC, file scanner, official checksums, and hardening. (Hide Login stays opt-in to prevent accidental lockouts.)"
-msgstr ""
-
-msgid "Disable application passwords"
-msgstr ""
-
-msgid "Disable or restrict XML-RPC."
-msgstr ""
-
-msgid "Disable the theme/plugin file editor."
-msgstr ""
-
-msgid "Disable theme/plugin file editing"
-msgstr ""
-
-msgid "Disabled"
-msgstr ""
-
-msgid "Documentation"
-msgstr ""
-
-msgid "Download events CSV"
-msgstr ""
-
-msgid "Editor"
-msgstr ""
-
-msgid "Email the user when a new device signs in"
-msgstr ""
-
-msgid "Emergency Lockdown (Under Attack)"
-msgstr ""
-
-msgid "Empty"
-msgstr ""
-
-msgid "Empty = Unchanged"
-msgstr ""
-
-msgid "Empty = unchanged"
-msgstr ""
-
-msgid "Enable DISALLOW_FILE_EDIT to block in-dashboard PHP editing."
-msgstr ""
-
-msgid "Enable HSTS on HTTPS."
-msgstr ""
-
-msgid "Enable PHP execution blocker in uploads to prevent directory browsing and shell execution."
-msgstr ""
-
-msgid "Enable TOTP 2FA from your WordPress profile. API email 2FA remains optional."
-msgstr ""
-
-msgid "Enable login and form honeypots."
-msgstr ""
-
-msgid "Enable official checksum verification."
-msgstr ""
-
-msgid "Enable real-time logging of all requests to the database"
-msgstr ""
-
-msgid "Enable the local WAF."
-msgstr ""
-
-msgid "Enable the malware scanner."
-msgstr ""
-
-msgid "Enable the upload security scanner."
-msgstr ""
-
-msgid "Enabled"
-msgstr ""
-
-msgid "Encrypted Cloud Backup"
-msgstr ""
-
-msgid "Endpoint rate limits"
-msgstr ""
-
-msgid "Enforce minimum length and letters+numbers"
-msgstr ""
-
-msgid "Enroll an administrator in TOTP 2FA."
-msgstr ""
-
-msgid "Enter the verification code that was sent to you."
-msgstr ""
-
-msgid "Enter your email or username."
-msgstr ""
-
-msgid "Enterprise Security"
-msgstr ""
-
-msgid "Enterprise Security Center"
-msgstr ""
-
-msgid "Enterprise recommendation: You can be strict for logins when the API is disconnected."
-msgstr ""
-
-msgid "Environment & File Permissions Audit"
-msgstr ""
-
-msgid "Error"
-msgstr ""
-
-msgid "Event Retention (Days)"
-msgstr ""
-
-msgid "Events"
-msgstr ""
-
-msgid "Events (30 days)"
-msgstr ""
-
-msgid "Events in the last 7 days:"
-msgstr ""
-
+#: aria-security-suite.php:84
 msgid "Every 15 minutes (Aria Security Suite)"
 msgstr ""
 
-msgid "Expires"
-msgstr ""
-
-msgid "Export settings JSON"
-msgstr ""
-
-msgid "Exports & local backup"
-msgstr ""
-
-msgid "Extended SQL"
-msgstr ""
-
-msgid "Fail-closed — Block on WAF check error"
-msgstr ""
-
-msgid "Fail-open — Allow traffic"
-msgstr ""
-
-msgid "File"
-msgstr ""
-
-msgid "File Integrity"
-msgstr ""
-
-msgid "File editing in wp-admin is disabled."
-msgstr ""
-
-msgid "File editor"
-msgstr ""
-
-msgid "File not found at standard location."
-msgstr ""
-
-msgid "Files:"
-msgstr ""
-
-msgid "Filter by IP…"
-msgstr ""
-
-msgid "Firewall (WAF) Settings"
-msgstr ""
-
-msgid "Firewall (WAF):"
-msgstr ""
-
-msgid "First, fill out \"API & Connection\" with your staging/production URL and keys."
-msgstr ""
-
-msgid "For Cloudflare, HTTP_CF_CONNECTING_IP is usually sufficient."
-msgstr ""
-
-msgid "For early loading, copy the MU-Plugin from the extras folder to wp-content/mu-plugins."
-msgstr ""
-
-msgid "Forbidden"
-msgstr ""
-
-msgid "Forbidden."
-msgstr ""
-
-msgid "Force TOTP for roles"
-msgstr ""
-
-msgid "Form Honeypot"
-msgstr ""
-
-msgid "Free Vulnerability & Abandoned Plugin Scanner"
-msgstr ""
-
-msgid "Fully disabled"
-msgstr ""
-
-msgid "Generate a new authenticator secret"
-msgstr ""
-
-msgid "Generate a time-limited login link with a dedicated temporary user that automatically expires and deletes itself."
-msgstr ""
-
-msgid "Generic JSON Webhook"
-msgstr ""
-
-msgid "Geo-Login Allowed Countries"
-msgstr ""
-
-msgid "Geo-blocking"
-msgstr ""
-
-msgid "Get active lockouts summary"
-msgstr ""
-
-msgid "Get environment security health"
-msgstr ""
-
-msgid "Get persistence & rogue admin audit"
-msgstr ""
-
-msgid "Get recent security events"
-msgstr ""
-
-msgid "Get security score"
-msgstr ""
-
-msgid "Grade"
-msgstr ""
-
-msgid "Grade %s"
-msgstr ""
-
-msgid "HMAC signature and full contract details are in openapi/openapi.yaml and README.md."
-msgstr ""
-
-msgid "HTTPS / TLS"
-msgstr ""
-
-msgid "Hardening"
-msgstr ""
-
-msgid "Hash Scanner & Sandbox"
-msgstr ""
-
-msgid "Heartbeat"
-msgstr ""
-
-msgid "Hide Login:"
-msgstr ""
-
-msgid "Hide the default login URL."
-msgstr ""
-
-msgid "Hide wp-login.php"
-msgstr ""
-
-msgid "Honeypot, Behavior & Security Headers"
-msgstr ""
-
-msgid "IP / Bucket"
-msgstr ""
-
-msgid "IP Address"
-msgstr ""
-
-msgid "IP Intel on API Error"
-msgstr ""
-
-msgid "IP lists"
-msgstr ""
-
-msgid "IP or CIDR, one per line. These addresses skip WAF, geo, and rate limits."
-msgstr ""
-
-msgid "ISO codes, comma-separated (e.g. IR,DE,US). Uses CF-IPCountry, then GeoIP, then ip-api.com."
-msgstr ""
-
-msgid "Idle auto-logout timeout in minutes (0 = off, min 5)"
-msgstr ""
-
-msgid "If an account exists, a login link has been sent to your email."
-msgstr ""
-
-msgid "If core files change, send up to 2MB sample to API (if upload_url is returned)"
-msgstr ""
-
-msgid "If not empty, administrators may sign in only from these IPs."
-msgstr ""
-
-msgid "Import settings JSON"
-msgstr ""
-
-msgid "Improve your security score"
-msgstr ""
-
-msgid "Info"
-msgstr ""
-
-msgid "Inspect requests locally (SQLi, XSS, traversal, wrappers) without the API"
-msgstr ""
-
-msgid "Invalid authenticator code."
-msgstr ""
-
-msgid "Invalid credentials."
-msgstr ""
-
-msgid "Invalid security token."
-msgstr ""
-
-msgid "Invalid security token. Please try again."
-msgstr ""
-
-msgid "Invalid token."
-msgstr ""
-
-msgid "Invalid verification code."
-msgstr ""
-
-msgid "JavaScript is required to continue."
-msgstr ""
-
-msgid "LOCKDOWN ACTIVE"
-msgstr ""
-
-msgid "Learning / Monitor-Only (Log matches without blocking)"
-msgstr ""
-
-msgid "Leave blank"
-msgstr ""
-
-msgid "Leave this field empty:"
-msgstr ""
-
-msgid "Level"
-msgstr ""
-
-msgid "Limit REST, comments, password reset, and XML-RPC"
-msgstr ""
-
-msgid "Link Sent"
-msgstr ""
-
-msgid "Live Traffic"
-msgstr ""
-
-msgid "Live Traffic Dashboard"
-msgstr ""
-
-msgid "Live Traffic Monitoring"
-msgstr ""
-
-msgid "Load active lockouts"
-msgstr ""
-
-msgid "Load all sessions"
-msgstr ""
-
-msgid "Loading events…"
-msgstr ""
-
-msgid "Loading..."
-msgstr ""
-
-msgid "Loading…"
-msgstr ""
-
-msgid "Local Logs & SQL Analysis"
-msgstr ""
-
-msgid "Local WAF"
-msgstr ""
-
-msgid "Local encrypted backups"
-msgstr ""
-
-msgid "Log & Alert only"
-msgstr ""
-
-msgid "Log In"
-msgstr ""
-
-msgid "Login"
-msgstr ""
-
-msgid "Login & IDS"
-msgstr ""
-
-msgid "Login Honeypot"
-msgstr ""
-
-msgid "Login Restricted"
-msgstr ""
-
-msgid "Login URL & magic link"
-msgstr ""
-
-msgid "Login is not permitted from your country."
-msgstr ""
-
-msgid "Login slug"
-msgstr ""
-
-msgid "Login with Email (Magic Link)"
-msgstr ""
-
-msgid "Login, Global Bans & Limits"
-msgstr ""
-
-msgid "Logout administrators on UA/Language change"
-msgstr ""
-
-msgid "Logs & Monitoring"
-msgstr ""
-
-msgid "Magic link"
-msgstr ""
-
-msgid "Malware Scanner"
-msgstr ""
-
-msgid "Malware Scanner:"
-msgstr ""
-
-msgid "Manage on Aria Dashboard"
-msgstr ""
-
-msgid "Max concurrent sessions per user (0 = unlimited)"
-msgstr ""
-
-msgid "Maximum protection, fast blocking, and deny access on API failure."
-msgstr ""
-
-msgid "Medium - Recommended"
-msgstr ""
-
-msgid "Minimum length"
-msgstr ""
-
-msgid "Mode"
-msgstr ""
-
-msgid "Mode on API Error"
-msgstr ""
-
-msgid "Monitors administrator accounts, MU-plugins, Drop-ins, and WP-Cron hooks against your trusted baseline."
-msgstr ""
-
-msgid "Move heuristic matches out of the web root"
-msgstr ""
-
-msgid "Multisite Information (Cached)"
-msgstr ""
-
-msgid "Network defaults"
-msgstr ""
-
-msgid "Never"
-msgstr ""
-
-msgid "New-device alerts"
-msgstr ""
-
-msgid "Next"
-msgstr ""
-
-msgid "No"
-msgstr ""
-
-msgid "No CSP violations recorded."
-msgstr ""
-
-msgid "No cached data. Run Heartbeat."
-msgstr ""
-
-msgid "No events recorded."
-msgstr ""
-
-msgid "No local backups yet."
-msgstr ""
-
-msgid "No security events recorded in the last 7 days."
-msgstr ""
-
-msgid "No trend data available."
-msgstr ""
-
-msgid "No — complete from the Connection menu"
-msgstr ""
-
-msgid "Note"
-msgstr ""
-
-msgid "Note (e.g. Support ticket #123)"
-msgstr ""
-
-msgid "OK"
-msgstr ""
-
-msgid "Off"
-msgstr ""
-
+#: aria-security-suite.php:92
 msgid "Once Weekly"
 msgstr ""
 
-msgid "One per line: type|value|action — type is path_contains, query_contains, or ua_contains. Action is block or challenge."
+#: src/Admin/Abilities.php:31
+msgid "Aria Security"
 msgstr ""
 
-msgid "Only 3 steps to fully secure your website."
-msgstr ""
-
-msgid "Open WP Security settings"
-msgstr ""
-
-msgid "Open local HTML report"
-msgstr ""
-
-msgid "Open otpauth URI"
-msgstr ""
-
-msgid "Open — Assume low risk"
-msgstr ""
-
-msgid "Optional: restrict wp-login.php only to these countries while keeping the public site open worldwide."
-msgstr ""
-
-msgid "PDF Report"
-msgstr ""
-
-msgid "PHP Version"
-msgstr ""
-
-msgid "PHP errors may be displayed publicly. Set WP_DEBUG_DISPLAY to false in production."
-msgstr ""
-
-msgid "PHP expose_php"
-msgstr ""
-
-msgid "PHP in uploads"
-msgstr ""
-
-msgid "PHP version header is hidden."
-msgstr ""
-
-msgid "Page"
-msgstr ""
-
-msgid "Passkey"
-msgstr ""
-
-msgid "Passkeys (WebAuthn)"
-msgstr ""
-
-msgid "Password"
-msgstr ""
-
-msgid "Password cannot match the username."
-msgstr ""
-
-msgid "Password must be at least %d characters."
-msgstr ""
-
-msgid "Password must include letters and numbers."
-msgstr ""
-
-msgid "Password policy"
-msgstr ""
-
-msgid "Passwordless Login"
-msgstr ""
-
-msgid "Passwordless login is disabled."
-msgstr ""
-
-msgid "Paste exported Aria settings JSON here to import (credentials & secrets are never exported)..."
-msgstr ""
-
-msgid "Performance"
-msgstr ""
-
-msgid "Persistence & Rogue Admin Auditor"
-msgstr ""
-
-msgid "Pingback only"
-msgstr ""
-
-msgid "Please enter your username or email address."
-msgstr ""
-
-msgid "Please review these findings as soon as possible."
-msgstr ""
-
-msgid "Please wait while the security settings are being applied to your site..."
-msgstr ""
-
-msgid "Previous"
-msgstr ""
-
-msgid "Proof-of-Work Challenge"
-msgstr ""
-
-msgid "Protected by Aria."
-msgstr ""
-
-msgid "Public error display is off."
-msgstr ""
-
-msgid "Pull extra block rules from the Enterprise API when connected"
-msgstr ""
-
-msgid "Push bans to Cloudflare"
-msgstr ""
-
-msgid "Quarantine"
-msgstr ""
-
-msgid "Quick Guide"
-msgstr ""
-
-msgid "REST API"
-msgstr ""
-
-msgid "REST API is disabled during emergency lockdown mode."
-msgstr ""
-
-msgid "REST API is restricted for anonymous users."
-msgstr ""
-
-msgid "Rapid Navigation Threshold"
-msgstr ""
-
-msgid "Rapid navigation and alerts"
-msgstr ""
-
-msgid "Rate-limit checkout and coupons"
-msgstr ""
-
+#: src/Admin/Abilities.php:32
 msgid "Read-only security posture for this site."
 msgstr ""
 
-msgid "Reason / Hits"
+#: src/Admin/Abilities.php:46
+msgid "Get security score"
 msgstr ""
 
-msgid "Recommendation:"
-msgstr ""
-
-msgid "Recommendations"
-msgstr ""
-
-msgid "Record plugin, user, and Aria setting changes"
-msgstr ""
-
-msgid "Refresh Now"
-msgstr ""
-
-msgid "Refresh Quota"
-msgstr ""
-
-msgid "Refresh list"
-msgstr ""
-
-msgid "Refresh reports"
-msgstr ""
-
-msgid "Register new passkey"
-msgstr ""
-
-msgid "Registration blocked for security reasons."
-msgstr ""
-
-msgid "Registration blocked."
-msgstr ""
-
-msgid "Reject passwords found in Have I Been Pwned (opt-in, k-anonymity API)"
-msgstr ""
-
-msgid "Remove"
-msgstr ""
-
-msgid "Repair from WordPress.org"
-msgstr ""
-
-msgid "Request"
-msgstr ""
-
-msgid "Request PDF Link"
-msgstr ""
-
-msgid "Require a second factor via the Enterprise API after password (optional)."
-msgstr ""
-
-msgid "Require login for most REST routes"
-msgstr ""
-
-msgid "Response Codes (Recent)"
-msgstr ""
-
-msgid "Restore"
-msgstr ""
-
-msgid "Restore with Backup ID"
-msgstr ""
-
-msgid "Returns PHP, HTTPS, debug flags, and file permission audit checks."
-msgstr ""
-
-msgid "Returns aggregated event counts by type for the last 24 hours."
-msgstr ""
-
-msgid "Returns counts of active temporary bans, rate-limited buckets, and blocklist entries."
-msgstr ""
-
+#: src/Admin/Abilities.php:47
 msgid "Returns the local Aria security score, grade, and recommended fixes. Does not include secrets, logs, or visitor data."
 msgstr ""
 
-msgid "Role"
+#: src/Admin/Abilities.php:54
+msgid "Current score from 0 to 100."
 msgstr ""
 
-msgid "Run daily heuristic malware scan locally (no data sent externally)"
+#: src/Admin/Abilities.php:105
+msgid "Get recent security events"
 msgstr ""
 
-msgid "Run persistence audit"
+#: src/Admin/Abilities.php:106
+msgid "Returns aggregated event counts by type for the last 24 hours."
 msgstr ""
 
-msgid "Run plugin health scan now"
+#: src/Admin/Abilities.php:138
+msgid "Get environment security health"
 msgstr ""
 
-msgid "SLEEP, DROP, BENCHMARK patterns"
+#: src/Admin/Abilities.php:139
+msgid "Returns PHP, HTTPS, debug flags, and file permission audit checks."
 msgstr ""
 
-msgid "Sandbox Consent"
+#: src/Admin/Abilities.php:165
+msgid "Get active lockouts summary"
 msgstr ""
 
-msgid "Save"
+#: src/Admin/Abilities.php:166
+msgid "Returns counts of active temporary bans, rate-limited buckets, and blocklist entries."
 msgstr ""
 
-msgid "Save Changes"
+#: src/Admin/Abilities.php:200
+msgid "Get persistence & rogue admin audit"
 msgstr ""
 
-msgid "Scan now"
+#: src/Admin/Abilities.php:201
+msgid "Checks for unrecognized administrator accounts, MU-plugins, Drop-ins, and new cron hooks."
 msgstr ""
 
-msgid "Scan the QR code (generated locally) or add this secret to your authenticator app, then enter a 6-digit code to confirm."
+#: src/Admin/AdminBar.php:56
+msgid "LOCKDOWN ACTIVE"
 msgstr ""
 
-msgid "Scheduled Events"
-msgstr ""
-
-msgid "Score"
-msgstr ""
-
-msgid "Search"
-msgstr ""
-
-msgid "Search message/context…"
-msgstr ""
-
-msgid "Secure API connection, Cloud WAF, IDS, File Integrity, and Threat Reporting."
-msgstr ""
-
-msgid "Secure auth cookies"
-msgstr ""
-
+#: src/Admin/AdminBar.php:57
 msgid "Security"
 msgstr ""
 
-msgid "Security Center"
+#: src/Admin/AdminBar.php:66
+msgid "Enterprise Security"
 msgstr ""
 
+#: src/Admin/AdminBar.php:74
 msgid "Security Dashboard"
 msgstr ""
 
-msgid "Security Events & Audit Log Explorer"
+#: src/Admin/AdminBar.php:82
+msgid "Firewall (WAF) Settings"
 msgstr ""
 
-msgid "Security Events Trend (%d days)"
+#: src/Admin/AdminBar.php:90
+#: src/Admin/AdminMenu.php:630
+msgid "Malware Scanner"
 msgstr ""
 
-msgid "Security Score"
+#: src/Admin/AdminBar.php:98
+msgid "Improve your security score"
 msgstr ""
 
-msgid "Security Score:"
+#: src/Admin/AdminMenu.php:25
+#: src/Admin/AdminMenu.php:26
+msgid "Aria"
 msgstr ""
 
-msgid "Security check"
+#: src/Admin/AdminMenu.php:74
+msgid "Dashboard"
 msgstr ""
 
-msgid "Security events bar chart"
+#: src/Admin/AdminMenu.php:75
+msgid "Live Traffic"
 msgstr ""
 
-msgid "Security score: %1$d / 100 (grade %2$s)"
+#: src/Admin/AdminMenu.php:76
+msgid "API & Connection"
 msgstr ""
 
-msgid "Send Content-Security-Policy-Report-Only and collect violations locally"
-msgstr ""
-
-msgid "Send Link"
-msgstr ""
-
-msgid "Send Strict-Transport-Security on HTTPS"
-msgstr ""
-
-msgid "Send a weekly summary to the site admin email"
-msgstr ""
-
-msgid "Send installed plugin slugs and versions to your configured Enterprise API for vulnerability checks (opt-in, off by default)"
-msgstr ""
-
-msgid "Serve the site over HTTPS."
-msgstr ""
-
-msgid "Session Limits & Idle Timeout"
-msgstr ""
-
-msgid "Sessions"
-msgstr ""
-
-msgid "Set trusted headers in \"WAF & Edge\" to get real IPs behind CDNs."
-msgstr ""
-
-msgid "Settings Export / Import (JSON)"
-msgstr ""
-
-msgid "Settings saved."
-msgstr ""
-
-msgid "Show a SHA-256 browser Proof-of-Work check before a hard block"
-msgstr ""
-
-msgid "Sign In"
-msgstr ""
-
-msgid "Sign in with Passkey"
-msgstr ""
-
-msgid "Signature Secret"
-msgstr ""
-
-msgid "Site"
-msgstr ""
-
-msgid "Site ID"
-msgstr ""
-
-msgid "Site admin email was changed"
-msgstr ""
-
-msgid "Site is in emergency lockdown mode."
-msgstr ""
-
-msgid "Site is not using HTTPS on this request."
-msgstr ""
-
-msgid "Site is served over HTTPS."
-msgstr ""
-
-msgid "Site scores"
-msgstr ""
-
-msgid "Size"
-msgstr ""
-
-msgid "Slack, Telegram & Generic Webhook"
-msgstr ""
-
-msgid "Spam detected."
-msgstr ""
-
-msgid "Standalone rules"
-msgstr ""
-
-msgid "Standard"
-msgstr ""
-
-msgid "Started"
-msgstr ""
-
-msgid "Status"
-msgstr ""
-
-msgid "Step 1: Required Security Level"
-msgstr ""
-
-msgid "Step 2: Applying Settings"
-msgstr ""
-
-msgid "Store these backup codes now. They will not be shown again."
-msgstr ""
-
-msgid "Stored violations: %d"
-msgstr ""
-
-msgid "Strict"
-msgstr ""
-
-msgid "Strict — Assume high risk (stricter login limits)"
-msgstr ""
-
-msgid "Suppress duplicate high-severity webhook alerts for this window (0 = no throttling)."
-msgstr ""
-
-msgid "Suspicious files"
-msgstr ""
-
-msgid "Suspicious files: %d"
-msgstr ""
-
-msgid "Sync Cloudflare IPs now"
-msgstr ""
-
-msgid "Sync Settings to API"
-msgstr ""
-
-msgid "Sync malicious UA list and block locally (lightweight)"
-msgstr ""
-
-msgid "Sync official Cloudflare IPv4/IPv6 ranges automatically"
-msgstr ""
-
-msgid "TOTP is active on this account."
-msgstr ""
-
-msgid "Temporarily ban IPs triggering excessive 404 probes"
-msgstr ""
-
-msgid "Temporary Access"
-msgstr ""
-
-msgid "Temporary Support Access"
-msgstr ""
-
-msgid "Temporary access has expired."
-msgstr ""
-
-msgid "Temporary account no longer exists."
-msgstr ""
-
-msgid "Theme & Plugin File Editor"
-msgstr ""
-
-msgid "This authenticator code has already been used. Wait for the next code."
-msgstr ""
-
-msgid "This password appears in a public breach list. Choose another."
-msgstr ""
-
-msgid "This temporary access link is invalid or has expired."
-msgstr ""
-
-msgid "Threat Map"
-msgstr ""
-
-msgid "Threshold (5 min)"
-msgstr ""
-
-msgid "Time"
-msgstr ""
-
-msgid "Time (UTC)"
-msgstr ""
-
-msgid "Token has expired or is invalid."
-msgstr ""
-
-msgid "Too Many Requests"
-msgstr ""
-
-msgid "Too many XML-RPC requests."
-msgstr ""
-
-msgid "Too many attempts. Try again later."
-msgstr ""
-
-msgid "Too many checkout attempts. Please wait and try again."
-msgstr ""
-
-msgid "Too many comments. Try again later."
-msgstr ""
-
-msgid "Too many coupon attempts."
-msgstr ""
-
-msgid "Too many coupon attempts. Please try again later."
-msgstr ""
-
-msgid "Too many login link requests. Please wait a few minutes and try again."
-msgstr ""
-
-msgid "Too many password reset attempts."
-msgstr ""
-
-msgid "Too many requests."
-msgstr ""
-
-msgid "Too many suspicious requests."
-msgstr ""
-
-msgid "Tools"
-msgstr ""
-
-msgid "Top Source IPs (7 days)"
-msgstr ""
-
-msgid "Traffic Monitoring Settings"
-msgstr ""
-
-msgid "Trap for wp-login without token"
-msgstr ""
-
-msgid "Trusted Proxy CIDRs"
-msgstr ""
-
-msgid "Trusted Proxy Headers (One per line)"
-msgstr ""
-
-msgid "Turn on the admin audit log."
-msgstr ""
-
-msgid "Two-Factor Required"
-msgstr ""
-
-msgid "Two-factor authentication enrollment is required before using the REST API."
-msgstr ""
-
-msgid "Two-factor authentication is enabled on this account. Please sign in using your password and 2FA code."
-msgstr ""
-
-msgid "Two-factor secret could not be decrypted. Use a backup code or contact an administrator."
-msgstr ""
-
-msgid "Type"
-msgstr ""
-
-msgid "Unauthorized access."
-msgstr ""
-
-msgid "Unauthorized."
-msgstr ""
-
-msgid "Unknown"
-msgstr ""
-
-msgid "Upload Security Scanner"
-msgstr ""
-
-msgid "Upload blocked by Aria Security Suite (%s)."
-msgstr ""
-
-msgid "Uploads Directory Protection"
-msgstr ""
-
-msgid "Uploads directory has index/PHP execution protection."
-msgstr ""
-
-msgid "Use Tools for CSV/HTML exports and local encrypted backups. WP-CLI: wp aria score"
-msgstr ""
-
-msgid "Use a custom login slug"
-msgstr ""
-
-msgid "Use for heartbeat/sync if installed (e.g., with WooCommerce)"
-msgstr ""
-
-msgid "User"
-msgstr ""
-
-msgid "User enumeration"
-msgstr ""
-
-msgid "User not found."
-msgstr ""
-
-msgid "User-Agent Filter from API"
-msgstr ""
-
-msgid "Username or Email Address"
-msgstr ""
-
-msgid "Uses"
-msgstr ""
-
-msgid "Verification code required."
-msgstr ""
-
-msgid "Verify checksums now"
-msgstr ""
-
-msgid "Verifying your browser, please wait a moment…"
-msgstr ""
-
-msgid "View diff"
-msgstr ""
-
-msgid "Virtual patches"
-msgstr ""
-
-msgid "Vulnerability Scanner (Cloud API)"
-msgstr ""
-
+#: src/Admin/AdminMenu.php:77
 msgid "WAF & Edge"
 msgstr ""
 
-msgid "WAF Decision Cache TTL (seconds)"
+#: src/Admin/AdminMenu.php:78
+msgid "Login & IDS"
 msgstr ""
 
-msgid "WAF Mode"
+#: src/Admin/AdminMenu.php:79
+msgid "File Integrity"
 msgstr ""
 
-msgid "WP Security sections"
+#: src/Admin/AdminMenu.php:80
+msgid "Logs & Monitoring"
 msgstr ""
 
-msgid "WP Security: Your database table prefix is the default (wp_). Plan a controlled migration to a unique prefix to reduce automated table-targeted attacks."
+#: src/Admin/AdminMenu.php:81
+msgid "Alerts & Notifications"
 msgstr ""
 
-msgid "WP-CLI: wp aria score | scan | checksums | ban add <ip> | export"
+#: src/Admin/AdminMenu.php:82
+msgid "Hardening"
 msgstr ""
 
-msgid "WPVulnerability & WP.org Check"
+#: src/Admin/AdminMenu.php:83
+msgid "Sessions"
 msgstr ""
 
-msgid "WP_DEBUG_DISPLAY"
+#: src/Admin/AdminMenu.php:84
+msgid "Tools"
 msgstr ""
 
-msgid "Warning"
+#: src/Admin/AdminMenu.php:85
+msgid "Performance"
 msgstr ""
 
-msgid "Weekly email digest"
+#: src/Admin/AdminMenu.php:86
+msgid "Documentation"
 msgstr ""
 
-msgid "Welcome to Aria Security Suite"
+#: src/Admin/AdminMenu.php:185
+msgid "Settings saved."
 msgstr ""
 
-msgid "When set, forwarded IP headers are trusted ONLY when REMOTE_ADDR matches these CIDRs."
+#: src/Admin/AdminMenu.php:401
+msgid "Save Changes"
 msgstr ""
 
-msgid "Windows ACL environment (POSIX mode check skipped)."
+#: src/Admin/AdminMenu.php:415
+msgid "Enterprise Security Center"
 msgstr ""
 
-msgid "WordPress hardening"
+#: src/Admin/AdminMenu.php:416
+msgid "Secure API connection, Cloud WAF, IDS, File Integrity, and Threat Reporting."
 msgstr ""
 
-msgid "WordPress.org checksums"
+#: src/Admin/AdminMenu.php:420
+msgid "Disable Lockdown Mode"
 msgstr ""
 
-msgid "X-Powered-By PHP header is enabled in php.ini."
+#: src/Admin/AdminMenu.php:421
+msgid "Emergency Lockdown (Under Attack)"
 msgstr ""
 
-msgid "XML-RPC services are disabled on this site."
+#: src/Admin/AdminMenu.php:423
+msgid "API Setup"
 msgstr ""
 
-msgid "XML-RPC, alerts & 2FA policy"
+#: src/Admin/AdminMenu.php:424
+msgid "Refresh Quota"
 msgstr ""
 
-msgid "Yes"
+#: src/Admin/AdminMenu.php:431
+msgid "Security Score"
 msgstr ""
 
-msgid "You were signed out automatically due to inactivity."
+#. translators: %s is the security grade (e.g. A, B, C)
+#: src/Admin/AdminMenu.php:438
+#, php-format
+msgid "Grade %s"
 msgstr ""
 
-msgid "Your temporary access link has expired."
-msgstr ""
-
+#: src/Admin/AdminMenu.php:446
 msgid "Your website is at the highest security level."
 msgstr ""
 
-msgid "[%s] New sign-in to your account"
+#: src/Admin/AdminMenu.php:451
+msgid "Connection Status"
 msgstr ""
 
-msgid "[%s] Security Alert: Suspicious content found"
+#: src/Admin/AdminMenu.php:452
+msgid "Heartbeat"
 msgstr ""
 
-msgid "[%s] Website Login Link"
+#: src/Admin/AdminMenu.php:453
+msgid "Never"
 msgstr ""
 
-msgid "[%s] Weekly security digest"
+#: src/Admin/AdminMenu.php:457
+msgid "API Configuration"
 msgstr ""
 
+#: src/Admin/AdminMenu.php:458
+#: src/Admin/DashboardWidget.php:81
+msgid "Yes"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:458
+msgid "No — complete from the Connection menu"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:462
+msgid "API Quota"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:469
+msgid "No cached data. Run Heartbeat."
+msgstr ""
+
+#: src/Admin/AdminMenu.php:473
+msgid "Threat Map"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:474
+msgid "Loading…"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:477
+msgid "PDF Report"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:478
+msgid "Request PDF Link"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:484
+msgid "Multisite Information (Cached)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:492
+msgid "Empty"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:496
+msgid "Central Actions"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:497
+msgid "Sync Settings to API"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:499
+msgid "Encrypted Cloud Backup"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:500
+msgid "Restore with Backup ID"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:512
+msgid "Traffic Monitoring Settings"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:514
+msgid "Live Traffic Monitoring"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:516
+msgid "Enable real-time logging of all requests to the database"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:522
+msgid "Live Traffic Dashboard"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:525
+msgid "Refresh Now"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:526
+msgid "Auto-refresh (5s)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:532
+msgid "Response Codes (Recent)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:543
+#: src/Admin/FeatureScreens.php:301
+msgid "Time"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:544
+msgid "IP Address"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:545
+msgid "Request"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:546
+#: src/Admin/FeatureScreens.php:313
+msgid "Status"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:548
+msgid "Loading..."
+msgstr ""
+
+#: src/Admin/AdminMenu.php:560
+msgid "Credentials & API Address"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:562
+msgid "API Base URL"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:564
+msgid "Site ID"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:566
+msgid "API Key"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:567
+#: src/Admin/AdminMenu.php:569
+msgid "Empty = Unchanged"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:568
+msgid "Signature Secret"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:571
+msgid "Connection Test (Health)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:581
+msgid "Cloud Firewall & CDN"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:583
+msgid "Mode on API Error"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:584
+msgid "Fail-open — Allow traffic"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:585
+msgid "Fail-closed — Block on WAF check error"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:587
+msgid "Trusted Proxy Headers (One per line)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:589
+msgid "For Cloudflare, HTTP_CF_CONNECTING_IP is usually sufficient."
+msgstr ""
+
+#: src/Admin/AdminMenu.php:590
+msgid "WAF Decision Cache TTL (seconds)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:592
+msgid "User-Agent Filter from API"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:594
+msgid "Sync malicious UA list and block locally (lightweight)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:605
+msgid "Login, Global Bans & Limits"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:607
+msgid "IP Intel on API Error"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:609
+msgid "Open — Assume low risk"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:611
+msgid "Strict — Assume high risk (stricter login limits)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:612
+msgid "Enterprise recommendation: You can be strict for logins when the API is disconnected."
+msgstr ""
+
+#: src/Admin/AdminMenu.php:613
+msgid "Admin Device Fingerprint"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:615
+msgid "Logout administrators on UA/Language change"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:625
+msgid "Hash Scanner & Sandbox"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:627
+msgid "Sandbox Consent"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:629
+msgid "If core files change, send up to 2MB sample to API (if upload_url is returned)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:632
+msgid "Run daily heuristic malware scan locally (no data sent externally)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:633
+msgid "Vulnerability Scanner (Cloud API)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:635
+msgid "Send installed plugin slugs and versions to your configured Enterprise API for vulnerability checks (opt-in, off by default)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:637
+msgid "Daily Cron: core file monitor, official checksums, and heuristic malware scan."
+msgstr ""
+
+#: src/Admin/AdminMenu.php:646
+msgid "Local Logs & SQL Analysis"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:648
+msgid "Event Retention (Days)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:652
+msgid "Advanced SQL pattern analysis: Hardening menu or ARIASECU_QUERY_ANALYSIS constant in wp-config.php"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:656
+msgid "Security Events & Audit Log Explorer"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:658
+msgid "All security events (excl. traffic)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:659
+msgid "All levels"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:660
+msgid "Filter by IP…"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:661
+msgid "Search message/context…"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:662
+msgid "Search"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:665
+msgid "Time (UTC)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:665
+msgid "Type"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:665
+msgid "Level"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:665
+#: src/Admin/FeatureScreens.php:313
+msgid "Details"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:665
+#: src/Admin/FeatureScreens.php:219
+msgid "Actions"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:666
+msgid "Loading events…"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:667
+msgid "Previous"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:669
+msgid "Next"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:676
+msgid "Slack, Telegram & Generic Webhook"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:682
+msgid "Generic JSON Webhook"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:693
+msgid "Honeypot, Behavior & Security Headers"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:695
+msgid "Login Honeypot"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:697
+msgid "Trap for wp-login without token"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:700
+msgid "Bookmark your private login URL:"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:703
+msgid "Form Honeypot"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:705
+msgid "Comments and Registration"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:706
+msgid "Extended SQL"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:708
+msgid "SLEEP, DROP, BENCHMARK patterns"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:709
+msgid "Behavioral Analysis"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:711
+msgid "Rapid navigation and alerts"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:713
+msgid "Action on burst:"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:714
+msgid "Log & Alert only"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:715
+#: src/Admin/FeatureScreens.php:127
+msgid "Proof-of-Work Challenge"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:716
+msgid "30-min Temporary Ban"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:718
+msgid "Rapid Navigation Threshold"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:720
+msgid "Bad Bot Trap (robots.txt)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:722
+msgid "Ban scrapers that ignore robots.txt Disallow and visit the hidden trap path"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:741
+msgid "Cron & Action Scheduler"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:743
+msgid "Action Scheduler"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:746
+msgid "Use for heartbeat/sync if installed (e.g., with WooCommerce)"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:748
+msgid "Action Scheduler not found — only WP-Cron is active. Recommendation: composer require woocommerce/action-scheduler"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:751
+msgid "Scheduled Events"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:766
+msgid "Not scheduled"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:777
+msgid "Quick Guide"
+msgstr ""
+
+#: src/Admin/AdminMenu.php:779
+msgid "First, fill out \"API & Connection\" with your staging/production URL and keys."
+msgstr ""
+
+#: src/Admin/AdminMenu.php:780
+msgid "Set trusted headers in \"WAF & Edge\" to get real IPs behind CDNs."
+msgstr ""
+
+#: src/Admin/AdminMenu.php:781
+msgid "HMAC signature and full contract details are in openapi/openapi.yaml and README.md."
+msgstr ""
+
+#: src/Admin/AdminMenu.php:782
+msgid "For early loading, copy the MU-Plugin from the extras folder to wp-content/mu-plugins."
+msgstr ""
+
+#: src/Admin/AdminMenu.php:783
+msgid "Enable TOTP 2FA from your WordPress profile. API email 2FA remains optional."
+msgstr ""
+
+#: src/Admin/AdminMenu.php:784
+msgid "Use Tools for CSV/HTML exports and local encrypted backups. WP-CLI: wp aria score"
+msgstr ""
+
+#: src/Admin/AdminUi.php:32
+msgid "WP Security sections"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:42
+msgid "Aria Status"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:55
+msgid "Security Score:"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:61
+msgid "API Connected"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:63
+msgid "API Disconnected"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:71
+#: src/Admin/DashboardWidget.php:84
+msgid "Disabled"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:73
+msgid "Monitor-Only"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:75
+#: src/Admin/OnboardingWizard.php:140
+msgid "Strict"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:77
+msgid "Active"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:79
+msgid "Firewall (WAF):"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:81
+msgid "No"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:82
+msgid "Hide Login:"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:84
+#: src/Admin/FeatureScreens.php:242
+msgid "Enabled"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:85
+msgid "Malware Scanner:"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:91
+msgid "Recommendation:"
+msgstr ""
+
+#: src/Admin/DashboardWidget.php:97
+msgid "Security Center"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:117
+msgid "Local WAF"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:119
+msgid "Standalone rules"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:121
+msgid "Inspect requests locally (SQLi, XSS, traversal, wrappers) without the API"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:123
+msgid "WAF Mode"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:124
+msgid "Block / Challenge (Active Protection)"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:125
+msgid "Learning / Monitor-Only (Log matches without blocking)"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:129
+msgid "Show a SHA-256 browser Proof-of-Work check before a hard block"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:130
+msgid "Difficulty (leading hex zeros, 2–5)"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:131
+msgid "Upload Security Scanner"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:133
+msgid "Block double extensions, MIME spoofing, embedded PHP, and unsafe SVG/XML uploads"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:134
+msgid "404 Scanner Auto-Ban"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:136
+msgid "Temporarily ban IPs triggering excessive 404 probes"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:137
+msgid "Threshold (5 min)"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:138
+msgid "Ban minutes"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:139
+msgid "PHP in uploads"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:141
+msgid "Block PHP execution in the uploads directory"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:142
+msgid "Trusted Proxy CIDRs"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:144
+msgid "When set, forwarded IP headers are trusted ONLY when REMOTE_ADDR matches these CIDRs."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:146
+msgid "Sync official Cloudflare IPv4/IPv6 ranges automatically"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:147
+msgid "Sync Cloudflare IPs now"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:149
+#, php-format
+msgid "Cached ranges: %d"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:150
+msgid "Custom rules"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:152
+msgid "One per line: type|value|action — type is path_contains, query_contains, or ua_contains. Action is block or challenge."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:153
+msgid "Virtual patches"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:155
+msgid "Pull extra block rules from the Enterprise API when connected"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:159
+msgid "IP lists"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:161
+#: src/Admin/ThreatTrends.php:44
+msgid "Allowlist"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:163
+msgid "IP or CIDR, one per line. These addresses skip WAF, geo, and rate limits."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:164
+msgid "Blocklist"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:169
+msgid "Geo-blocking"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:172
+msgid "Mode"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:173
+msgid "Off"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:174
+msgid "Block listed countries"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:175
+msgid "Allow only listed countries"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:177
+msgid "Country codes"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:179
+msgid "ISO codes, comma-separated (e.g. IR,DE,US). Uses CF-IPCountry, then GeoIP, then country.is."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:180
+msgid "Geo-Login Allowed Countries"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:182
+msgid "Optional: restrict wp-login.php only to these countries while keeping the public site open worldwide."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:186
+msgid "Cloudflare"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:188
+msgid "Push bans to Cloudflare"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:190
+msgid "Create edge firewall rules when an IP is banned"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:192
+msgid "Empty = unchanged"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:199
+msgid "Login URL & magic link"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:201
+msgid "Hide wp-login.php"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:203
+msgid "Use a custom login slug"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:204
+msgid "Login slug"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:207
+msgid "Magic link"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:209
+msgid "Allow passwordless email login"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:210
+#: src/Admin/ProfileFields.php:94
+msgid "Passkeys (WebAuthn)"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:212
+msgid "Allow passwordless login via Passkeys / Touch ID / hardware security keys (register in Users → Profile)"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:216
+msgid "Active Lockouts & Temporary Bans"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:217
+msgid "Load active lockouts"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:219
+msgid "IP / Bucket"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:219
+msgid "Reason / Hits"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:219
+#: src/Admin/FeatureScreens.php:234
+msgid "Expires"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:220
+msgid "Click load to inspect active lockouts."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:223
+msgid "Temporary Support Access"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:224
+msgid "Generate a time-limited login link with a dedicated temporary user that automatically expires and deletes itself."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:226
+msgid "Administrator"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:226
+msgid "Editor"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:226
+msgid "Author"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:227
 msgid "hours"
 msgstr ""
 
+#: src/Admin/FeatureScreens.php:228
+msgid "Note (e.g. Support ticket #123)"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:229
+msgid "Create temporary link"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:230
+msgid "Refresh list"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:234
+msgid "Account"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:234
+msgid "Role"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:234
+msgid "Note"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:234
+msgid "Uses"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:235
+msgid "Click Refresh list to view active temporary accounts."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:238
+msgid "XML-RPC, alerts & 2FA policy"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:243
+msgid "Pingback only"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:244
+msgid "Fully disabled"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:246
+msgid "New-device alerts"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:248
+msgid "Email the user when a new device signs in"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:249
+msgid "Endpoint rate limits"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:251
+msgid "Limit REST, comments, password reset, and XML-RPC"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:252
+msgid "Admin IP allowlist"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:254
+msgid "If not empty, administrators may sign in only from these IPs."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:255
+msgid "Force TOTP for roles"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:261
+msgid "Password policy"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:263
+msgid "Enforce minimum length and letters+numbers"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:264
+msgid "Minimum length"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:266
+msgid "Reject passwords found in Have I Been Pwned (opt-in, k-anonymity API)"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:268
+msgid "Session Limits & Idle Timeout"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:269
+msgid "Max concurrent sessions per user (0 = unlimited)"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:270
+msgid "Idle auto-logout timeout in minutes (0 = off, min 5)"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:278
+msgid "WordPress hardening"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:280
+msgid "File editor"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:280
+msgid "Disable theme/plugin file editing"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:281
+msgid "User enumeration"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:281
+msgid "Block ?author=1 and /wp/v2/users for guests"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:282
+msgid "REST API"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:282
+msgid "Require login for most REST routes"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:283
+msgid "Application passwords"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:283
+msgid "Disable application passwords"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:285
+msgid "Secure auth cookies"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:286
+msgid "Send Strict-Transport-Security on HTTPS"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:288
+msgid "CSP Report-Only Mode"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:288
+msgid "Send Content-Security-Policy-Report-Only and collect violations locally"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:289
+msgid "Collector endpoint:"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:292
+msgid "Rate-limit checkout and coupons"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:296
+msgid "CSP Violation Reports"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:298
+msgid "Refresh reports"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:299
+msgid "Clear reports"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:300
+#, php-format
+msgid "Stored violations: %d"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:301
+msgid "Directive"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:301
+msgid "Blocked URI"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:301
+msgid "Page"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:303
+msgid "No CSP violations recorded."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:312
+msgid "Environment & File Permissions Audit"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:313
+msgid "Check"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:316
+msgid "OK"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:317
+msgid "Warning"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:317
+msgid "Info"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:327
+msgid "Checksums & quarantine"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:329
+msgid "WordPress.org checksums"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:331
+msgid "Compare core and wp.org plugin files with official checksums"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:332
+msgid "Auto-quarantine"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:334
+msgid "Move heuristic matches out of the web root"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:336
+msgid "Scan now"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:337
+msgid "Verify checksums now"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:341
+msgid "Checksum mismatches"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:347
+msgid "View diff"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:348
+msgid "Repair from WordPress.org"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:356
+msgid "Suspicious files"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:364
+msgid "Suspicious database records"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:374
+msgid "Cloud API vulnerable plugins"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:385
+msgid "Quarantine"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:388
+msgid "Restore"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:394
+msgid "Persistence & Rogue Admin Auditor"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:395
+msgid "Monitors administrator accounts, MU-plugins, Drop-ins, and WP-Cron hooks against your trusted baseline."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:396
+msgid "Run persistence audit"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:397
+msgid "Accept current baseline"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:401
+msgid "Free Vulnerability & Abandoned Plugin Scanner"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:403
+msgid "WPVulnerability & WP.org Check"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:405
+msgid "Check installed plugins daily against WPVulnerability API and WordPress.org (opt-in, no API key required)"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:407
+msgid "Run plugin health scan now"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:426
+msgid "Admin audit log"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:428
+msgid "Record plugin, user, and Aria setting changes"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:433
+msgid "Alert Cooldown (seconds)"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:435
+msgid "Suppress duplicate high-severity webhook alerts for this window (0 = no throttling)."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:436
+msgid "Weekly email digest"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:438
+msgid "Send a weekly summary to the site admin email"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:443
+msgid "Active sessions"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:444
+msgid "Load all sessions"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:446
+msgid "User"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:446
+msgid "Browser"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:446
+msgid "Started"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:447
+msgid "Click load to fetch sessions."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:453
+msgid "Exports & local backup"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:454
+msgid "Download events CSV"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:455
+msgid "Open local HTML report"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:456
+msgid "Create encrypted local backup"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:459
+msgid "Local encrypted backups"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:460
+msgid "File"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:460
+msgid "Size"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:460
+msgid "Created"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:462
+msgid "No local backups yet."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:466
+msgid "Delete"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:470
+msgid "WP-CLI: wp aria score | scan | checksums | ban add <ip> | export"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:473
+msgid "Settings Export / Import (JSON)"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:474
+msgid "Export settings JSON"
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:475
+msgid "Paste exported Aria settings JSON here to import (credentials & secrets are never exported)..."
+msgstr ""
+
+#: src/Admin/FeatureScreens.php:476
+msgid "Import settings JSON"
+msgstr ""
+
+#: src/Admin/OnboardingWizard.php:26
+#: src/Admin/OnboardingWizard.php:27
+msgid "Aria Setup"
+msgstr ""
+
+#: src/Admin/OnboardingWizard.php:115
+msgid "Welcome to Aria Security Suite"
+msgstr ""
+
+#: src/Admin/OnboardingWizard.php:116
+msgid "Only 3 steps to fully secure your website."
+msgstr ""
+
+#: src/Admin/OnboardingWizard.php:123
+msgid "Step 1: Required Security Level"
+msgstr ""
+
+#: src/Admin/OnboardingWizard.php:128
+msgid "Basic"
+msgstr ""
+
+#: src/Admin/OnboardingWizard.php:129
+msgid "Basic security with honeypots and light settings. No significant changes."
+msgstr ""
+
+#: src/Admin/OnboardingWizard.php:134
+msgid "Medium - Recommended"
+msgstr ""
+
+#: src/Admin/OnboardingWizard.php:135
+msgid "Disable XML-RPC, file scanner, official checksums, and hardening. (Hide Login stays opt-in to prevent accidental lockouts.)"
+msgstr ""
+
+#: src/Admin/OnboardingWizard.php:141
+msgid "Maximum protection, fast blocking, and deny access on API failure."
+msgstr ""
+
+#: src/Admin/OnboardingWizard.php:146
+msgid "Continue"
+msgstr ""
+
+#: src/Admin/OnboardingWizard.php:152
+msgid "Step 2: Applying Settings"
+msgstr ""
+
+#: src/Admin/OnboardingWizard.php:153
+msgid "Please wait while the security settings are being applied to your site..."
+msgstr ""
+
+#: src/Admin/ProfileFields.php:59
+msgid "Aria two-factor authentication"
+msgstr ""
+
+#: src/Admin/ProfileFields.php:62
+msgid "Authenticator app (TOTP)"
+msgstr ""
+
+#: src/Admin/ProfileFields.php:64
+msgid "TOTP is active on this account."
+msgstr ""
+
+#: src/Admin/ProfileFields.php:66
+msgid "Disable TOTP"
+msgstr ""
+
+#: src/Admin/ProfileFields.php:70
+msgid "Generate a new authenticator secret"
+msgstr ""
+
+#: src/Admin/ProfileFields.php:79
+msgid "Scan the QR code (generated locally) or add this secret to your authenticator app, then enter a 6-digit code to confirm."
+msgstr ""
+
+#: src/Admin/ProfileFields.php:81
+msgid "Cancel pending setup"
+msgstr ""
+
+#: src/Admin/ProfileFields.php:82
+msgid "Open otpauth URI"
+msgstr ""
+
+#: src/Admin/ProfileFields.php:105
+msgid "Remove"
+msgstr ""
+
+#: src/Admin/ProfileFields.php:109
+msgid "Device label (e.g. MacBook Touch ID)"
+msgstr ""
+
+#: src/Admin/ProfileFields.php:110
+msgid "Register new passkey"
+msgstr ""
+
+#: src/Admin/ProfileFields.php:116
+msgid "API email 2FA"
+msgstr ""
+
+#: src/Admin/ProfileFields.php:118
+msgid "Require a second factor via the Enterprise API after password (optional)."
+msgstr ""
+
+#: src/Admin/ProfileFields.php:125
+msgid "Store these backup codes now. They will not be shown again."
+msgstr ""
+
+#: src/Admin/ProfileFields.php:181
+msgid "Invalid or expired authenticator code. TOTP was not enabled."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:26
+msgid "Enable the local WAF."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:32
+msgid "Hide the default login URL."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:38
+msgid "Disable or restrict XML-RPC."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:44
+msgid "Enable login and form honeypots."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:54
+msgid "Enroll an administrator in TOTP 2FA."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:60
+msgid "Enable the malware scanner."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:66
+msgid "Enable official checksum verification."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:73
+msgid "Configure security headers."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:79
+msgid "Enable HSTS on HTTPS."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:85
+msgid "Disable the theme/plugin file editor."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:91
+msgid "Block user enumeration."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:97
+msgid "Turn on the admin audit log."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:103
+msgid "Serve the site over HTTPS."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:111
+msgid "Enable the upload security scanner."
+msgstr ""
+
+#: src/Admin/SecurityScore.php:114
+msgid "Disable WP_DEBUG_DISPLAY on production sites."
+msgstr ""
+
+#. translators: %d: number of days
+#: src/Admin/ThreatTrends.php:26
+#, php-format
+msgid "Security Events Trend (%d days)"
+msgstr ""
+
+#: src/Admin/ThreatTrends.php:35
+msgid "Top Source IPs (7 days)"
+msgstr ""
+
+#: src/Admin/ThreatTrends.php:36
+msgid "Events"
+msgstr ""
+
+#: src/Admin/ThreatTrends.php:36
+msgid "Action"
+msgstr ""
+
+#: src/Admin/ThreatTrends.php:38
+msgid "No security events recorded in the last 7 days."
+msgstr ""
+
+#: src/Admin/ThreatTrends.php:43
+msgid "Ban IP"
+msgstr ""
+
+#: src/Admin/ThreatTrends.php:61
+msgid "No trend data available."
+msgstr ""
+
+#: src/Admin/ThreatTrends.php:82
+msgid "Security events bar chart"
+msgstr ""
+
+#: src/Auth/HideLogin.php:44
+#: src/Auth/HideLogin.php:103
+msgid "Unauthorized access."
+msgstr ""
+
+#: src/Auth/HideLogin.php:45
+#: src/Auth/HideLogin.php:104
+#: src/Auth/PasswordlessLogin.php:55
+#: src/Auth/PasswordlessLogin.php:151
+#: src/Auth/PasswordlessLogin.php:155
+#: src/Auth/PasswordlessLogin.php:175
+#: src/Auth/PasswordlessLogin.php:180
+#: src/Auth/PasswordlessLogin.php:186
+#: src/Auth/PasswordlessLogin.php:193
+#: src/Auth/TempAccess.php:224
+#: src/Auth/TempAccess.php:242
+#: src/Auth/TempAccess.php:247
+#: src/Auth/TempAccess.php:253
+#: src/Honeypot/FormProtection.php:79
+msgid "Error"
+msgstr ""
+
+#. translators: %s: site name
+#: src/Auth/LoginAlerts.php:56
+#, php-format
+msgid "[%s] New sign-in to your account"
+msgstr ""
+
+#. translators: 1: login, 2: IP, 3: country, 4: user agent
+#: src/Auth/LoginAlerts.php:61
+#, php-format
+msgid ""
+"A new device signed in as %1$s.\n"
+"\n"
+"IP: %2$s\n"
+"Country: %3$s\n"
+"Browser: %4$s\n"
+"\n"
+"If this was not you, change your password and review sessions in Aria Security Suite."
+msgstr ""
+
+#: src/Auth/LoginAlerts.php:64
+msgid "Unknown"
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:34
+msgid "Login with Email (Magic Link)"
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:43
+#: src/Auth/PasswordlessLogin.php:139
+msgid "Passwordless login is disabled."
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:44
+#: src/Auth/PasswordlessLogin.php:140
+#: src/Auth/PasswordlessLogin.php:199
+#: src/Auth/PasswordlessLogin.php:203
+#: src/Honeypot/HoneypotService.php:222
+msgid "Forbidden"
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:54
+msgid "Invalid security token. Please try again."
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:64
+msgid "Too many login link requests. Please wait a few minutes and try again."
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:65
+msgid "Too Many Requests"
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:73
+msgid "Please enter your username or email address."
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:89
+msgid "If an account exists, a login link has been sent to your email."
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:90
+msgid "Link Sent"
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:96
+msgid "Passwordless Login"
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:96
+msgid "Enter your email or username."
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:101
+#: src/Honeypot/HoneypotService.php:182
+msgid "Username or Email Address"
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:105
+msgid "Send Link"
+msgstr ""
+
+#. translators: %s is the site name
+#: src/Auth/PasswordlessLogin.php:125
+#, php-format
+msgid "[%s] Website Login Link"
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:128
+#, php-format
+msgid ""
+"Click the link below to securely log into your account:\n"
+"\n"
+"%s\n"
+"\n"
+"This link expires in 15 minutes."
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:151
+#: src/Auth/PasswordlessLogin.php:180
+msgid "Invalid token."
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:155
+#: src/Auth/PasswordlessLogin.php:186
+msgid "Token has expired or is invalid."
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:159
+msgid "Confirm Sign-In"
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:159
+msgid "Click the button below to complete your sign-in."
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:165
+msgid "Complete Sign-In"
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:175
+#: src/Auth/TempAccess.php:242
+msgid "Invalid security token."
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:193
+msgid "User not found."
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:212
+msgid "Two-factor authentication is enabled on this account. Please sign in using your password and 2FA code."
+msgstr ""
+
+#: src/Auth/PasswordlessLogin.php:213
+msgid "Two-Factor Required"
+msgstr ""
+
+#. translators: %d: minimum length
+#: src/Auth/PasswordPolicy.php:145
+#, php-format
+msgid "Password must be at least %d characters."
+msgstr ""
+
+#: src/Auth/PasswordPolicy.php:151
+msgid "Password must include letters and numbers."
+msgstr ""
+
+#: src/Auth/PasswordPolicy.php:154
+msgid "Password cannot match the username."
+msgstr ""
+
+#: src/Auth/PasswordPolicy.php:157
+msgid "This password appears in a public breach list. Choose another."
+msgstr ""
+
+#: src/Auth/QrCodeSvg.php:178
+msgid "Authenticator QR Code"
+msgstr ""
+
+#: src/Auth/SessionPolicy.php:127
+msgid "You were signed out automatically due to inactivity."
+msgstr ""
+
+#: src/Auth/TempAccess.php:181
+msgid "Your temporary access link has expired."
+msgstr ""
+
+#: src/Auth/TempAccess.php:182
+msgid "Access Expired"
+msgstr ""
+
+#: src/Auth/TempAccess.php:208
+msgid "Temporary access has expired."
+msgstr ""
+
+#: src/Auth/TempAccess.php:224
+#: src/Auth/TempAccess.php:247
+msgid "This temporary access link is invalid or has expired."
+msgstr ""
+
+#: src/Auth/TempAccess.php:226
+msgid "Temporary Access"
+msgstr ""
+
+#: src/Auth/TempAccess.php:226
+msgid "Click below to sign in with your temporary access link."
+msgstr ""
+
+#: src/Auth/TempAccess.php:232
+msgid "Sign In"
+msgstr ""
+
+#: src/Auth/TempAccess.php:253
+msgid "Temporary account no longer exists."
+msgstr ""
+
+#: src/Auth/TwoFactor.php:86
+msgid "Could not send verification code. Please try again shortly."
+msgstr ""
+
+#: src/Auth/TwoFactor.php:93
+msgid "Enter the verification code that was sent to you."
+msgstr ""
+
+#: src/Auth/TwoFactor.php:96
+msgid "Verification code required."
+msgstr ""
+
+#: src/Auth/TwoFactor.php:106
+msgid "Invalid verification code."
+msgstr ""
+
+#: src/Auth/TwoFactor.php:132
+msgid "Administrator sign-in is not allowed from this IP."
+msgstr ""
+
+#: src/Auth/TwoFactor.php:177
+msgid "Two-factor authentication enrollment is required before using the REST API."
+msgstr ""
+
+#: src/Auth/TwoFactor.php:187
+msgid "2FA / Authenticator code"
+msgstr ""
+
+#: src/Auth/TwoFactor.php:238
+msgid "Authenticator code required."
+msgstr ""
+
+#: src/Auth/TwoFactor.php:246
+msgid "This authenticator code has already been used. Wait for the next code."
+msgstr ""
+
+#: src/Auth/TwoFactor.php:266
+msgid "Two-factor secret could not be decrypted. Use a backup code or contact an administrator."
+msgstr ""
+
+#: src/Auth/TwoFactor.php:269
+msgid "Invalid authenticator code."
+msgstr ""
+
+#: src/Auth/WebAuthn.php:177
+msgid "Passkey"
+msgstr ""
+
+#: src/Auth/WebAuthn.php:718
+msgid "Sign in with Passkey"
+msgstr ""
+
+#: src/Commerce/WooProtection.php:51
+#: src/Commerce/WooProtection.php:93
+#: src/Commerce/WooProtection.php:135
+msgid "Too many coupon attempts. Please try again later."
+msgstr ""
+
+#: src/Commerce/WooProtection.php:83
+#: src/Commerce/WooProtection.php:111
+msgid "Too many checkout attempts. Please wait and try again."
+msgstr ""
+
+#: src/Commerce/WooProtection.php:175
+msgid "Too many coupon attempts."
+msgstr ""
+
+#: src/Database/TablePrefixAdvisor.php:36
+msgid "WP Security: Your database table prefix is the default (wp_). Plan a controlled migration to a unique prefix to reduce automated table-targeted attacks."
+msgstr ""
+
+#: src/Database/TablePrefixAdvisor.php:41
+msgid "Open Aria Security settings"
+msgstr ""
+
+#: src/Firewall/ChallengePage.php:60
+msgid "Security check"
+msgstr ""
+
+#: src/Firewall/ChallengePage.php:61
+msgid "Verifying your browser, please wait a moment…"
+msgstr ""
+
+#: src/Firewall/ChallengePage.php:66
+msgid "JavaScript is required to continue."
+msgstr ""
+
+#: src/Firewall/GeoBlocking.php:33
+#: src/Firewall/GeoBlocking.php:51
+msgid "Login is not permitted from your country."
+msgstr ""
+
+#: src/Firewall/GeoBlocking.php:34
+msgid "Login Restricted"
+msgstr ""
+
+#: src/Firewall/GeoBlocking.php:118
+msgid "Access from your country is not allowed."
+msgstr ""
+
+#: src/Firewall/GeoBlocking.php:119
+msgid "Access Blocked"
+msgstr ""
+
+#: src/Firewall/IpAccessList.php:67
+#: src/Firewall/UserAgentFilter.php:58
+#: src/Firewall/UserAgentFilter.php:70
+#: src/Firewall/WafService.php:143
+msgid "Forbidden."
+msgstr ""
+
+#: src/Firewall/LockdownMode.php:107
+#: src/Firewall/LockdownMode.php:123
+msgid "Site is in emergency lockdown mode."
+msgstr ""
+
+#: src/Firewall/LockdownMode.php:155
+msgid "REST API is disabled during emergency lockdown mode."
+msgstr ""
+
+#: src/Firewall/LockdownMode.php:167
+msgid "Aria Emergency Lockdown Mode is ACTIVE."
+msgstr ""
+
+#: src/Firewall/LockdownMode.php:170
+#, php-format
+msgid "Active since %s."
+msgstr ""
+
+#: src/Firewall/LockdownMode.php:173
+msgid "Manage on Aria Dashboard"
+msgstr ""
+
+#. translators: %s: security block reason
+#: src/Firewall/UploadScanner.php:53
+#, php-format
+msgid "Upload blocked by Aria Security Suite (%s)."
+msgstr ""
+
+#: src/Firewall/WafService.php:134
+msgid "Too many suspicious requests."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:28
+msgid "HTTPS / TLS"
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:31
+msgid "Site is served over HTTPS."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:32
+msgid "Site is not using HTTPS on this request."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:39
+msgid "PHP Version"
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:48
+msgid "WP_DEBUG_DISPLAY"
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:51
+msgid "PHP errors may be displayed publicly. Set WP_DEBUG_DISPLAY to false in production."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:52
+msgid "Public error display is off."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:59
+msgid "PHP expose_php"
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:62
+msgid "X-Powered-By PHP header is enabled in php.ini."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:63
+msgid "PHP version header is hidden."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:70
+msgid "Theme & Plugin File Editor"
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:73
+msgid "File editing in wp-admin is disabled."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:74
+msgid "Enable DISALLOW_FILE_EDIT to block in-dashboard PHP editing."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:83
+msgid "Database Table Prefix"
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:86
+#, php-format
+msgid "Custom prefix (%s) is in use."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:87
+msgid "Default prefix (wp_) is in use."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:95
 msgid "wp-config.php Permissions"
 msgstr ""
 
+#: src/Hardening/EnvironmentAudit.php:100
+msgid ".htaccess Permissions"
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:111
+msgid "Uploads Directory Protection"
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:114
+msgid "Uploads directory has index/PHP execution protection."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:115
+msgid "Enable PHP execution blocker in uploads to prevent directory browsing and shell execution."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:131
+msgid "File not found at standard location."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:139
+msgid "Windows ACL environment (POSIX mode check skipped)."
+msgstr ""
+
+#: src/Hardening/EnvironmentAudit.php:148
+msgid "Could not read file permissions."
+msgstr ""
+
+#. translators: 1: current octal permissions, 2: recommended octal permissions
+#: src/Hardening/EnvironmentAudit.php:163
+#, php-format
+msgid "Current mode: %1$04o (recommended: %2$04o or stricter)."
+msgstr ""
+
+#: src/Hardening/HardeningService.php:68
+msgid "Not found."
+msgstr ""
+
+#: src/Hardening/HardeningService.php:69
+msgid "Not Found"
+msgstr ""
+
+#: src/Hardening/HardeningService.php:181
+msgid "REST API is restricted for anonymous users."
+msgstr ""
+
+#: src/Honeypot/FormProtection.php:49
+#: src/Honeypot/FormProtection.php:109
+#: src/Honeypot/ThirdPartyForms.php:63
+msgid "Leave this field empty:"
+msgstr ""
+
+#: src/Honeypot/FormProtection.php:79
+#: src/Honeypot/ThirdPartyForms.php:148
+#: src/Honeypot/ThirdPartyForms.php:161
+#: src/Honeypot/ThirdPartyForms.php:213
+msgid "Spam detected."
+msgstr ""
+
+#: src/Honeypot/FormProtection.php:96
+#: src/Honeypot/ThirdPartyForms.php:176
+msgid "Registration blocked for security reasons."
+msgstr ""
+
+#: src/Honeypot/HoneypotService.php:117
+msgid "Invalid credentials."
+msgstr ""
+
+#: src/Honeypot/HoneypotService.php:118
+msgid "Login"
+msgstr ""
+
+#: src/Honeypot/HoneypotService.php:178
+#: src/Honeypot/HoneypotService.php:179
+#: src/Honeypot/HoneypotService.php:186
+msgid "Log In"
+msgstr ""
+
+#: src/Honeypot/HoneypotService.php:184
+msgid "Password"
+msgstr ""
+
+#: src/Honeypot/HoneypotService.php:187
+msgid "Protected by Aria."
+msgstr ""
+
+#: src/Honeypot/HoneypotService.php:202
+#: src/Honeypot/HoneypotService.php:236
+msgid "Leave blank"
+msgstr ""
+
+#: src/Honeypot/HoneypotService.php:221
+msgid "Comment blocked."
+msgstr ""
+
+#: src/Honeypot/HoneypotService.php:255
+msgid "Registration blocked."
+msgstr ""
+
+#: src/Honeypot/ThirdPartyForms.php:186
+msgid "Checkout blocked for security reasons."
+msgstr ""
+
+#: src/Ids/BruteForceProtection.php:45
+msgid "Access denied."
+msgstr ""
+
+#: src/Ids/BruteForceProtection.php:76
+msgid "Too many attempts. Try again later."
+msgstr ""
+
+#: src/Ids/EndpointRateLimit.php:49
+msgid "Too many requests."
+msgstr ""
+
+#: src/Ids/EndpointRateLimit.php:65
+msgid "Too many comments. Try again later."
+msgstr ""
+
+#: src/Ids/EndpointRateLimit.php:82
+msgid "Too many password reset attempts."
+msgstr ""
+
+#: src/Ids/EndpointRateLimit.php:97
+msgid "Too many XML-RPC requests."
+msgstr ""
+
+#: src/Ids/XmlrpcControl.php:30
+msgid "XML-RPC services are disabled on this site."
+msgstr ""
+
+#. translators: %s: site name
+#: src/Integrity/MalwareScanner.php:221
+#, php-format
+msgid "[%s] Security Alert: Suspicious content found"
+msgstr ""
+
+#: src/Integrity/MalwareScanner.php:222
+msgid "Aria malware scanner identified suspicious items:"
+msgstr ""
+
+#: src/Integrity/MalwareScanner.php:224
+msgid "Files:"
+msgstr ""
+
+#: src/Integrity/MalwareScanner.php:231
+msgid "Database records:"
+msgstr ""
+
+#: src/Integrity/MalwareScanner.php:237
+msgid "Please review these findings as soon as possible."
+msgstr ""
+
+#: src/Logging/CriticalChangeGuard.php:48
+msgid "Site admin email was changed"
+msgstr ""
+
+#: src/Multisite/NetworkAdmin.php:80
+#: src/Multisite/NetworkAdmin.php:81
+msgid "Aria Network"
+msgstr ""
+
+#: src/Multisite/NetworkAdmin.php:93
+msgid "Unauthorized."
+msgstr ""
+
+#: src/Multisite/NetworkAdmin.php:130
+msgid "Aria Network Security"
+msgstr ""
+
+#: src/Multisite/NetworkAdmin.php:133
+msgid "Network defaults saved and applied to active sites."
+msgstr ""
+
+#: src/Multisite/NetworkAdmin.php:137
+msgid "Network defaults"
+msgstr ""
+
+#: src/Multisite/NetworkAdmin.php:139
+msgid "Apply baseline hardening (file editor, user enumeration, XML-RPC, local WAF) to all sites"
+msgstr ""
+
+#: src/Multisite/NetworkAdmin.php:140
+msgid "Save"
+msgstr ""
+
+#: src/Multisite/NetworkAdmin.php:144
+msgid "Site scores"
+msgstr ""
+
+#: src/Multisite/NetworkAdmin.php:145
+msgid "Site"
+msgstr ""
+
+#: src/Multisite/NetworkAdmin.php:145
+#: src/Reporting/LocalExport.php:69
+msgid "Score"
+msgstr ""
+
+#: src/Multisite/NetworkAdmin.php:145
+msgid "Grade"
+msgstr ""
+
+#. translators: 1: score, 2: grade
+#: src/Reporting/EmailDigest.php:52
+#, php-format
+msgid "Security score: %1$d / 100 (grade %2$s)"
+msgstr ""
+
+#: src/Reporting/EmailDigest.php:57
+msgid "Events in the last 7 days:"
+msgstr ""
+
+#: src/Reporting/EmailDigest.php:59
+msgid "No events recorded."
+msgstr ""
+
+#. translators: %d: file count
+#: src/Reporting/EmailDigest.php:70
+#, php-format
+msgid "Suspicious files: %d"
+msgstr ""
+
+#. translators: %d: DB record count
+#: src/Reporting/EmailDigest.php:78
+#, php-format
+msgid "Suspicious database records: %d"
+msgstr ""
+
+#. translators: %d: vulnerable plugin count
+#: src/Reporting/EmailDigest.php:86
+#, php-format
+msgid "Vulnerable plugins flagged: %d"
+msgstr ""
+
+#. translators: %s: site name
+#: src/Reporting/EmailDigest.php:92
+#, php-format
+msgid "[%s] Weekly security digest"
+msgstr ""
+
+#: src/Reporting/LocalExport.php:67
+msgid "Aria Security Report"
+msgstr ""
+
+#: src/Reporting/LocalExport.php:72
+msgid "Recommendations"
+msgstr ""
+
+#: src/Reporting/LocalExport.php:78
+msgid "Events (30 days)"
+msgstr ""

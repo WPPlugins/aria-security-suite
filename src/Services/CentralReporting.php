@@ -26,6 +26,11 @@ final class CentralReporting
         if (! Options::isConfigured() || ! Options::vulnerabilityScannerEnabled()) {
             return;
         }
+        // Throttle to at most once every 6 hours instead of every 15-minute sync tick.
+        if (get_transient('ariasesu_plugin_report_cd')) {
+            return;
+        }
+        set_transient('ariasesu_plugin_report_cd', '1', 6 * HOUR_IN_SECONDS);
         if (! function_exists('get_plugins')) {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }

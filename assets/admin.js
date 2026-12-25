@@ -218,8 +218,12 @@
             level: level
           }
         }).done(function(res) {
-          if (res.success && res.data.redirect) {
+          if (res && res.success && res.data && res.data.redirect) {
             window.location.href = res.data.redirect;
+          } else {
+            alert((res && res.data && res.data.message) || 'Error saving settings');
+            $('#ariasesu-step-2').removeClass('is-active');
+            $('#ariasesu-step-1').addClass('is-active');
           }
         }).fail(function() {
           alert('Error saving settings');
@@ -233,7 +237,12 @@
     var $trafficDash = $('.ariasesu-traffic-dashboard');
     if ($trafficDash.length) {
       var trafficTimer;
+      var trafficInFlight = false;
       var fetchTraffic = function() {
+        if (trafficInFlight) {
+          return;
+        }
+        trafficInFlight = true;
         $.ajax({
           url: ariasesuRest.root + 'live-traffic',
           method: 'GET',
@@ -268,6 +277,8 @@
               $('#ts-5xx').text(data.chart['5xx']);
             }
           }
+        }).always(function() {
+          trafficInFlight = false;
         });
       };
 
@@ -275,7 +286,7 @@
 
       var startAutoRefresh = function() {
         trafficTimer = setInterval(function() {
-          if ($('#ariasesu-traffic-auto').is(':checked')) {
+          if ($('#ariasesu-traffic-auto').is(':checked') && !document.hidden) {
             fetchTraffic();
           }
         }, 5000);
@@ -291,9 +302,17 @@
       startAutoRefresh();
     }
 
+    var buildRestUrl = function (path) {
+      var root = ariasesuRest.root;
+      if (root.indexOf('?') !== -1 && path.indexOf('?') !== -1) {
+        return root + path.replace('?', '&');
+      }
+      return root + path;
+    };
+
     var rest = function (path, method, data) {
       return $.ajax({
-        url: ariasesuRest.root + path,
+        url: buildRestUrl(path),
         method: method,
         contentType: data ? 'application/json' : undefined,
         data: data ? JSON.stringify(data) : undefined,

@@ -22,7 +22,7 @@ final class BruteForceProtection
     {
         add_filter('authenticate', [self::class, 'checkGlobalBan'], 5, 3);
         add_filter('authenticate', [self::class, 'rateLimitLogin'], 10, 3);
-        add_action('wp_login_failed', [self::class, 'onLoginFailed']);
+        add_action('wp_login_failed', [self::class, 'onLoginFailed'], 10, 2);
     }
 
     /**
@@ -79,8 +79,16 @@ final class BruteForceProtection
         return $user;
     }
 
-    public static function onLoginFailed(string $username): void
+    /**
+     * @param string         $username
+     * @param \WP_Error|null $error
+     */
+    public static function onLoginFailed(string $username, $error = null): void
     {
+        // Do not re-count, re-log, or flood Cloudflare/API when already blocked by our own rate limiter or ban.
+        if ($error instanceof \WP_Error && in_array($error->get_error_code(), ['ariasesu_ratelimit', 'ariasesu_banned'], true)) {
+            return;
+        }
         $ip = ClientIp::get();
         if (! IpAccessList::isAllowlisted($ip)) {
             $risk = self::intelRisk($ip);
@@ -95,13 +103,13 @@ final class BruteForceProtection
         }
 
         RemoteLogger::log('login_failed', 'notice', 'Failed login', ['user' => $username, 'ip' => $ip]);
-        $client = new Client();
         if (Options::isConfigured()) {
+            $client = new Client();
             $client->postJson('/v1/bans/report', [
                 'ip' => $ip,
                 'reason' => 'failed_login',
                 'context' => ['user' => $username],
-            ]);
+            ], 2, 0);
         }
         WebhookNotifier::maybeAlert('high', 'Brute force attempt', ['ip' => $ip, 'user' => $username]);
     }
@@ -161,7 +169,7 @@ final class BruteForceProtection
             return (int) $cached['score'];
         }
         $client = new Client();
-        $res = $client->postJson('/v1/intel/ip', ['ip' => $ip]);
+        $res = $client->postJson('/v1/intel/ip', ['ip' => $ip], 2, 0);
         $score = 0;
         if (! $res['ok']) {
             $score = Options::getLoginIntelFailMode() === 'strict' ? 85 : 0;

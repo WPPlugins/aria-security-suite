@@ -36,7 +36,7 @@ final class Client
      * @param array<string, mixed> $query
      * @return array{ok: bool, code: int, body: mixed, raw: string}
      */
-    public function request(string $method, string $path, string $body = '', array $query = []): array
+    public function request(string $method, string $path, string $body = '', array $query = [], int $timeout = 15, int $maxRetries = 2): array
     {
         if ($this->baseUrl === '' || $this->siteId === '' || $this->siteSecret === '') {
             return ['ok' => false, 'code' => 0, 'body' => null, 'raw' => 'API not configured'];
@@ -47,7 +47,8 @@ final class Client
         }
 
         $path = '/' . ltrim($path, '/');
-        $maxRetries = 2;
+        $timeout = max(1, min(30, $timeout));
+        $maxRetries = max(0, min(3, $maxRetries));
         $last = ['ok' => false, 'code' => 0, 'body' => null, 'raw' => ''];
 
         for ($attempt = 0; $attempt <= $maxRetries; $attempt++) {
@@ -71,7 +72,7 @@ final class Client
 
             $args = [
                 'method' => strtoupper($method),
-                'timeout' => 15,
+                'timeout' => $timeout,
                 'redirection' => 0,
                 'headers' => $headers,
                 'body' => $body !== '' ? $body : null,
@@ -113,21 +114,21 @@ final class Client
         return $code === 0 || $code === 502 || $code === 503 || $code === 504 || $code === 429;
     }
 
-    public function get(string $path, array $query = []): array
+    public function get(string $path, array $query = [], int $timeout = 15, int $maxRetries = 2): array
     {
-        return $this->request('GET', $path, '', $query);
+        return $this->request('GET', $path, '', $query, $timeout, $maxRetries);
     }
 
     /**
      * @param array<string, mixed> $data
      */
-    public function postJson(string $path, array $data): array
+    public function postJson(string $path, array $data, int $timeout = 15, int $maxRetries = 2): array
     {
         $body = wp_json_encode($data);
         if ($body === false) {
             return ['ok' => false, 'code' => 0, 'body' => null, 'raw' => 'json_encode failed'];
         }
 
-        return $this->request('POST', $path, $body);
+        return $this->request('POST', $path, $body, [], $timeout, $maxRetries);
     }
 }

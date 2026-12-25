@@ -97,7 +97,8 @@ final class TrustedProxySync
     {
         $cidrs = self::allTrustedCidrs();
         if ($cidrs === []) {
-            return true;
+            // Fail closed when Cloudflare IP sync is enabled but ranges have not been synced yet.
+            return ! Options::syncCloudflareIpsEnabled();
         }
 
         return IpMatcher::matches($remoteAddr, $cidrs);

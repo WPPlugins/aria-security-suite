@@ -65,10 +65,7 @@ final class NotFoundMonitor
         $weight = self::isSensitiveProbe($path) ? 3 : 1;
         $bucket = 'nf404_' . hash('sha256', $ip);
 
-        $hits = 0;
-        for ($i = 0; $i < $weight; $i++) {
-            $hits = RateLimiter::hitRaw($bucket, 0);
-        }
+        $hits = RateLimiter::hitRaw($bucket, 0, $weight);
 
         $threshold = Options::getNotFoundThreshold();
         if ($hits >= $threshold) {

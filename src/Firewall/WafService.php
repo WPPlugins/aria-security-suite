@@ -89,7 +89,7 @@ final class WafService
         ];
 
         $client = new Client();
-        $res = $client->postJson('/v1/waf/check', $payload);
+        $res = $client->postJson('/v1/waf/check', $payload, 2, 0);
         if (! $res['ok'] || ! is_array($res['body'])) {
             if (Options::getFailMode() === 'closed') {
                 self::blockSilently();

@@ -26,7 +26,6 @@ final class EndpointRateLimit
         add_filter('rest_pre_dispatch', [self::class, 'onRest'], 5, 3);
         add_filter('preprocess_comment', [self::class, 'onComment'], 5);
         add_action('lostpassword_post', [self::class, 'onLostPassword'], 5, 2);
-        add_filter('xmlrpc_enabled', [self::class, 'onXmlrpcGate'], 5);
         add_action('init', [self::class, 'onXmlrpcRequest'], -4);
     }
 
@@ -73,13 +72,13 @@ final class EndpointRateLimit
      * @param \WP_Error      $errors
      * @param \WP_User|false $user
      */
-    public static function onLostPassword($errors, $user): void
+    public static function onLostPassword($errors, $user = false): void
     {
         unset($user);
         if (IpAccessList::isAllowlisted()) {
             return;
         }
-        if (self::limited('lostpass')) {
+        if (self::limited('lostpass') && $errors instanceof \WP_Error) {
             $errors->add('ariasesu_rate', __('Too many password reset attempts.', 'aria-security-suite'));
         }
     }

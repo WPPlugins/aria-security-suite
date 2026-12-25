@@ -5,7 +5,7 @@ Tags: security, firewall, malware-scanner, login, two-factor
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,7 +65,7 @@ Built with clean PHP architecture (PSR-4), a modern AJAX admin experience, and p
 * **Trusted proxy CIDRs** — accept forwarded client IPs only from configured proxies, with optional Cloudflare IP-range sync.
 * **Optional API offload** — send WAF decisions to your Enterprise API when configured.
 * **Cloudflare Integration** — push banned IPs to the Cloudflare edge firewall (CDN level).
-* **Geo-Blocking** — block listed countries or allow only listed countries. Uses CF-IPCountry, then GeoIP, then ip-api.com (24-hour cache).
+* **Geo-Blocking** — block listed countries or allow only listed countries. Uses CF-IPCountry, then GeoIP, then country.is over HTTPS (24-hour cache).
 * **PHP Execution Blocker** — prevent PHP execution in `uploads` via `.htaccess` / `web.config`.
 * **User-Agent Filtering** — block known malicious bots and scanners.
 * **XML-RPC Control** — leave enabled, allow pingback only, or disable `xmlrpc.php` completely.
@@ -186,15 +186,15 @@ When **Cloudflare integration** is enabled and you provide a Zone ID and API tok
 
 **Service provider:** Cloudflare, Inc. — [Terms of Use](https://www.cloudflare.com/website-terms/), [Privacy Policy](https://www.cloudflare.com/privacypolicy/).
 
-= ip-api.com (optional) =
+= country.is (optional) =
 
-When **Geo-Blocking** is enabled and you configure a country list, the plugin queries ip-api.com to resolve a visitor's country code from their IP address if Cloudflare or a local GeoIP source is not available.
+When **Geo-Blocking** is enabled and you configure a country list, the plugin queries `https://api.country.is/` to resolve a visitor's country code from their IP address if Cloudflare or a local GeoIP source is not available.
 
 **Data sent:** The visitor's IP address.
 
 **When:** Only when Geo-Blocking is enabled, a country list is configured, and the country for an IP is not already cached locally (results are cached for 24 hours).
 
-**Service provider:** ip-api.com — [Terms & Legal](http://ip-api.com/docs/legal), [Privacy Policy](http://ip-api.com/docs/legal).
+**Service provider:** Country (Line of Flight) — [country.is](https://country.is/). The service states that it does not log lookup requests.
 
 = WordPress.org checksums (optional) =
 
@@ -294,6 +294,15 @@ Yes: `wp aria score`, `wp aria scan`, `wp aria checksums`, `wp aria ban add|remo
 
 == Changelog ==
 
+= 1.5.1 =
+* Security: Passkeys now require user verification, reject duplicate credential IDs, bound CBOR parsing, and honor global IP bans.
+* Security: Magic-link logins honor global IP bans. Session manager checks per-user capabilities on multisite. Core repair refuses symlinks and writes files atomically.
+* Security: Upload scanner inspects sideloads, file tails, and SVGZ. Cloudflare bans can be removed when a lockout is cleared. Geo lookups now use HTTPS via country.is.
+* Fixed: Action Scheduler jobs fall back to WP-Cron when Action Scheduler is unavailable. Proof-of-Work challenges survive hourly rotation. Honeypot fields remain valid across midnight UTC.
+* Fixed: Live Traffic is off by default. Security score treats HTTPS correctly behind proxies. Persistence reads no longer rewrite baselines or fire duplicate alerts.
+* Fixed: Vulnerability and digest schedules are restored automatically. Uninstall removes leftover transients, malware scan metadata, and passkey index usermeta.
+* Improved: WooCommerce Store API checkout/coupon rate limits, lockdown AJAX enforcement, and admin visibility of scan results.
+
 = 1.5.0 =
 * Security: Fixed strict-types `TypeError` in REST API nonce checks (`RestApi`, `SessionManager`, `HoneypotService`), `is_user_logged_in()` hook timing on `plugins_loaded`, Stored XSS escaping in `admin.js`, client IP header spoofing defaults, Magic Link feature-flag & 2FA bypass, Honeypot fake-login token leak, WAF `wp-cron.php` & URL-encoding bypasses, Brute-Force failed-login counting, Vault v2 key derivation using `wp_salt('auth')`, SSRF hardening (`wp_safe_remote_*`, `redirection => 0`), and CSV formula neutralization.
 * Added: Emergency Lockdown (Under Attack) mode with one-click session revocation and PoW enforcement.
@@ -370,6 +379,9 @@ Yes: `wp aria score`, `wp aria scan`, `wp aria checksums`, `wp aria ban add|remo
 * WAF offload, HMAC signing, Hash scanner, Remote Logging.
 
 == Upgrade Notice ==
+
+= 1.5.1 =
+Security and stability update: stronger passkey checks, safer core repair and uploads, HTTPS geo lookups, and scheduler/cron fixes.
 
 = 1.5.0 =
 Major security hardening and feature update: Passkeys/WebAuthn, local TOTP QR codes, Emergency Lockdown Mode, Proof-of-Work challenge, Upload Scanner, Core Repair, Event Explorer, free CVE/abandoned plugin checks, RTL & Persian translations.

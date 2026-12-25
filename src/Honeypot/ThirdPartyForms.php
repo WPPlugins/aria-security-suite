@@ -33,12 +33,25 @@ final class ThirdPartyForms
         add_action('woocommerce_after_order_notes', [self::class, 'printField']);
         add_action('woocommerce_checkout_process', [self::class, 'wooCheckoutValidate']);
         add_action('fluentform/render_item_submit_button', [self::class, 'printField'], 5);
-        add_filter('fluentform/validation_errors', [self::class, 'fluentValidate'], 10, 1);
+        add_filter('fluentform/validation_errors', [self::class, 'fluentValidate'], 10, 2);
     }
 
-    public static function fieldName(): string
+    public static function fieldName(?string $day = null): string
     {
-        return 'ariasesu_hp_' . substr(md5(gmdate('Y-m-d') . NONCE_SALT), 0, 8);
+        $date = $day ?? gmdate('Y-m-d');
+
+        return 'ariasesu_hp_' . substr(md5($date . NONCE_SALT), 0, 8);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function acceptedFieldNames(): array
+    {
+        return [
+            self::fieldName(gmdate('Y-m-d')),
+            self::fieldName(gmdate('Y-m-d', time() - DAY_IN_SECONDS)),
+        ];
     }
 
     private static array $elementorRenderedForms = [];
@@ -57,11 +70,20 @@ final class ThirdPartyForms
         echo self::fieldHtml();
     }
 
-    public static function isTripped(): bool
+    /**
+     * @param array<string, mixed>|null $source
+     */
+    public static function isTripped(?array $source = null): bool
     {
-        $name = self::fieldName();
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing
-        return isset($_POST[$name]) && (string) wp_unslash($_POST[$name]) !== '';
+        $data = $source ?? $_POST;
+        foreach (self::acceptedFieldNames() as $name) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing
+            if (isset($data[$name]) && is_scalar($data[$name]) && (string) wp_unslash((string) $data[$name]) !== '') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -141,12 +163,15 @@ final class ThirdPartyForms
     }
 
     /**
-     * @param \WP_Error $errors
+     * @param mixed $errors
+     * @param mixed $username
+     * @param mixed $email
+     * @return mixed
      */
-    public static function wooRegisterValidate($errors, string $username, string $email)
+    public static function wooRegisterValidate($errors, $username = '', $email = '')
     {
         unset($username, $email);
-        if (self::isTripped()) {
+        if (self::isTripped() && $errors instanceof \WP_Error) {
             self::log('woo_register');
             $errors->add('ariasesu_hp', __('Registration blocked for security reasons.', 'aria-security-suite'));
         }
@@ -163,12 +188,24 @@ final class ThirdPartyForms
     }
 
     /**
-     * @param array<string, mixed> $errors
+     * @param mixed $errors
+     * @param mixed $data
      * @return array<string, mixed>
      */
-    public static function fluentValidate($errors)
+    public static function fluentValidate($errors, $data = [])
     {
-        if (self::isTripped()) {
+        $tripped = is_array($data) && self::isTripped($data);
+        if (! $tripped && isset($_POST['data']) && is_string($_POST['data'])) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing
+            parse_str((string) wp_unslash($_POST['data']), $parsed);
+            if (is_array($parsed) && self::isTripped($parsed)) {
+                $tripped = true;
+            }
+        }
+        if (! $tripped) {
+            $tripped = self::isTripped();
+        }
+        if ($tripped) {
             self::log('fluentform');
             if (! is_array($errors)) {
                 $errors = [];
@@ -176,7 +213,7 @@ final class ThirdPartyForms
             $errors['ariasesu'] = [__('Spam detected.', 'aria-security-suite')];
         }
 
-        return $errors;
+        return is_array($errors) ? $errors : [];
     }
 
     private static function log(string $source): void

@@ -599,10 +599,14 @@ final class RestApi
         unset($request);
         MalwareScanner::runScan(true);
         $files = get_option('ariasesu_infected_files', []);
+        $dbHits = get_option('ariasesu_db_infections', []);
+        $meta = get_option('ariasesu_malware_scan_meta', []);
 
         return new \WP_REST_Response([
             'ok' => true,
             'files' => is_array($files) ? $files : [],
+            'db_infections' => is_array($dbHits) ? $dbHits : [],
+            'meta' => is_array($meta) ? $meta : [],
         ], 200);
     }
 
@@ -730,7 +734,7 @@ final class RestApi
     {
         unset($request);
 
-        return new \WP_REST_Response(PersistenceAuditor::runAudit(), 200);
+        return new \WP_REST_Response(PersistenceAuditor::runAudit(false), 200);
     }
 
     public static function persistenceAccept(\WP_REST_Request $request): \WP_REST_Response

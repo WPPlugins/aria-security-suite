@@ -8,6 +8,7 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
+use AriaSecuritySuite\Ids\BruteForceProtection;
 use AriaSecuritySuite\Ids\RateLimiter;
 use AriaSecuritySuite\Ip\ClientIp;
 use AriaSecuritySuite\Logging\RemoteLogger;
@@ -78,11 +79,42 @@ final class WebAuthn
 
     public static function origin(): string
     {
-        $scheme = wp_parse_url(home_url(), PHP_URL_SCHEME) ?: 'https';
+        $base = site_url();
+        $scheme = wp_parse_url($base, PHP_URL_SCHEME) ?: 'https';
+        if (is_ssl() || (function_exists('force_ssl_admin') && force_ssl_admin())) {
+            $scheme = 'https';
+        }
         $host = self::rpId();
-        $port = wp_parse_url(home_url(), PHP_URL_PORT);
+        $port = wp_parse_url($base, PHP_URL_PORT);
+        $portSuffix = ($port && ! (($scheme === 'https' && (int) $port === 443) || ($scheme === 'http' && (int) $port === 80)))
+            ? ':' . (int) $port
+            : '';
 
-        return $scheme . '://' . $host . ($port ? ':' . $port : '');
+        return $scheme . '://' . $host . $portSuffix;
+    }
+
+    private static function isAllowedOrigin(string $actual, string $expected): bool
+    {
+        $actual = strtolower(rtrim($actual, '/'));
+        if ($actual === strtolower(rtrim($expected, '/'))) {
+            return true;
+        }
+        foreach ([home_url(), site_url()] as $url) {
+            $scheme = strtolower((string) (wp_parse_url($url, PHP_URL_SCHEME) ?: 'https'));
+            $host = strtolower((string) (wp_parse_url($url, PHP_URL_HOST) ?: ''));
+            if ($host === '') {
+                continue;
+            }
+            $port = wp_parse_url($url, PHP_URL_PORT);
+            $portSuffix = ($port && ! (($scheme === 'https' && (int) $port === 443) || ($scheme === 'http' && (int) $port === 80)))
+                ? ':' . (int) $port
+                : '';
+            if ($actual === $scheme . '://' . $host . $portSuffix || $actual === 'https://' . $host . $portSuffix) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static function registerOptions(\WP_REST_Request $request): \WP_REST_Response
@@ -121,7 +153,7 @@ final class WebAuthn
             'excludeCredentials' => $exclude,
             'authenticatorSelection' => [
                 'residentKey' => 'preferred',
-                'userVerification' => 'preferred',
+                'userVerification' => 'required',
             ],
         ], 200);
     }
@@ -155,6 +187,10 @@ final class WebAuthn
                 return new \WP_REST_Response(['ok' => false, 'error' => 'duplicate_credential'], 409);
             }
         }
+        // Enforce global credential ID uniqueness to prevent cross-user DoS.
+        if (self::findCredentialById($parsed['id']) !== null) {
+            return new \WP_REST_Response(['ok' => false, 'error' => 'duplicate_credential'], 409);
+        }
         $creds[] = [
             'id' => $parsed['id'],
             'pem' => $parsed['pem'],
@@ -165,6 +201,7 @@ final class WebAuthn
             'last_used' => 0,
         ];
         update_user_meta($user->ID, self::USER_META_KEY, $creds);
+        update_user_meta($user->ID, self::credentialIndexKey($parsed['id']), '1');
         RemoteLogger::log('webauthn_registered', 'info', 'Passkey registered', [
             'user_id' => $user->ID,
             'ip' => ClientIp::get(),
@@ -186,6 +223,7 @@ final class WebAuthn
             return (string) ($c['id'] ?? '') !== $id;
         }));
         update_user_meta($user->ID, self::USER_META_KEY, $filtered);
+        delete_user_meta($user->ID, self::credentialIndexKey($id));
 
         return new \WP_REST_Response(['ok' => true], 200);
     }
@@ -202,7 +240,7 @@ final class WebAuthn
         $params = $request->get_json_params();
         $login = is_array($params) && isset($params['username']) ? trim(sanitize_text_field((string) $params['username'])) : '';
         $allow = [];
-        if ($login !== '') {
+        if ($login !== '' && ! Options::hardeningUserEnumEnabled()) {
             $user = is_email($login) ? get_user_by('email', sanitize_email($login)) : get_user_by('login', sanitize_user($login));
             if ($user instanceof \WP_User) {
                 foreach (self::getUserCredentials($user->ID) as $cred) {
@@ -220,7 +258,7 @@ final class WebAuthn
             'challenge' => $challenge,
             'rpId' => self::rpId(),
             'timeout' => 60000,
-            'userVerification' => 'preferred',
+            'userVerification' => 'required',
             'allowCredentials' => $allow,
         ], 200);
     }
@@ -273,7 +311,11 @@ final class WebAuthn
             return new \WP_REST_Response(['ok' => false, 'error' => 'signature_invalid'], 403);
         }
 
-        // Enforce Administrator IP allowlist.
+        // Enforce global IP ban and Administrator IP allowlist.
+        $banCheck = BruteForceProtection::checkGlobalBan(null, $user->user_login, '');
+        if ($banCheck instanceof \WP_Error) {
+            return new \WP_REST_Response(['ok' => false, 'error' => $banCheck->get_error_message()], 403);
+        }
         $ipCheck = TwoFactor::restrictAdminIp($user, $user->user_login, '');
         if ($ipCheck instanceof \WP_Error) {
             return new \WP_REST_Response(['ok' => false, 'error' => $ipCheck->get_error_message()], 403);
@@ -316,7 +358,7 @@ final class WebAuthn
         if (! hash_equals($expectedChallenge, (string) ($clientData['challenge'] ?? ''))) {
             return null;
         }
-        if (strtolower((string) ($clientData['origin'] ?? '')) !== strtolower($expectedOrigin)) {
+        if (! self::isAllowedOrigin((string) ($clientData['origin'] ?? ''), $expectedOrigin)) {
             return null;
         }
 
@@ -340,7 +382,7 @@ final class WebAuthn
         }
         $signCount = unpack('N', substr($authData, 33, 4))[1];
         $credIdLen = unpack('n', substr($authData, 53, 2))[1];
-        if (strlen($authData) < 55 + $credIdLen) {
+        if ($credIdLen < 1 || $credIdLen > 1023 || strlen($authData) < 55 + $credIdLen) {
             return null;
         }
         $credIdBin = substr($authData, 55, $credIdLen);
@@ -386,7 +428,7 @@ final class WebAuthn
         if (! hash_equals($expectedChallenge, (string) ($clientData['challenge'] ?? ''))) {
             return null;
         }
-        if (strtolower((string) ($clientData['origin'] ?? '')) !== strtolower($expectedOrigin)) {
+        if (! self::isAllowedOrigin((string) ($clientData['origin'] ?? ''), $expectedOrigin)) {
             return null;
         }
         if (strlen($authDataRaw) < 37) {
@@ -396,7 +438,8 @@ final class WebAuthn
             return null;
         }
         $flags = ord($authDataRaw[32]);
-        if (($flags & 0x01) === 0) {
+        // Require both User Present (0x01) and User Verified (0x04) so passkeys cannot downgrade 2FA.
+        if (($flags & 0x01) === 0 || ($flags & 0x04) === 0) {
             return null;
         }
         $signCount = (int) unpack('N', substr($authDataRaw, 33, 4))[1];
@@ -418,8 +461,9 @@ final class WebAuthn
     public static function coseKeyToPem(array $cose): ?string
     {
         $kty = (int) ($cose[1] ?? 0);
+        $alg = (int) ($cose[3] ?? 0);
         // EC2 (P-256 / ES256)
-        if ($kty === 2 && (int) ($cose[-1] ?? 0) === 1) {
+        if ($kty === 2 && $alg === -7 && (int) ($cose[-1] ?? 0) === 1) {
             $x = $cose[-2] ?? null;
             $y = $cose[-3] ?? null;
             if (! is_string($x) || ! is_string($y) || strlen($x) !== 32 || strlen($y) !== 32) {
@@ -430,7 +474,7 @@ final class WebAuthn
             return "-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END PUBLIC KEY-----\n";
         }
         // RSA (RS256)
-        if ($kty === 3) {
+        if ($kty === 3 && $alg === -257) {
             $n = $cose[-1] ?? null;
             $e = $cose[-2] ?? null;
             if (! is_string($n) || ! is_string($e) || $n === '' || $e === '') {
@@ -465,6 +509,7 @@ final class WebAuthn
             return null;
         }
 
+        $remaining = strlen($data) - $offset;
         switch ($major) {
             case 0:
                 return $val;
@@ -472,7 +517,7 @@ final class WebAuthn
                 return -1 - $val;
             case 2:
             case 3:
-                if ($offset + $val > strlen($data)) {
+                if ($val < 0 || $val > $remaining) {
                     return null;
                 }
                 $str = substr($data, $offset, $val);
@@ -480,16 +525,31 @@ final class WebAuthn
 
                 return $str;
             case 4:
+                if ($val < 0 || $val > 1024 || $val > $remaining) {
+                    return null;
+                }
                 $arr = [];
                 for ($i = 0; $i < $val; $i++) {
+                    if ($offset >= strlen($data)) {
+                        return null;
+                    }
                     $arr[] = self::cborDecode($data, $offset, $depth + 1);
                 }
 
                 return $arr;
             case 5:
+                if ($val < 0 || $val > 1024 || ($val * 2) > $remaining) {
+                    return null;
+                }
                 $map = [];
                 for ($i = 0; $i < $val; $i++) {
+                    if ($offset >= strlen($data)) {
+                        return null;
+                    }
                     $k = self::cborDecode($data, $offset, $depth + 1);
+                    if ($offset >= strlen($data)) {
+                        return null;
+                    }
                     $v = self::cborDecode($data, $offset, $depth + 1);
                     if (is_int($k) || is_string($k)) {
                         $map[$k] = $v;
@@ -536,8 +596,9 @@ final class WebAuthn
         if ($info === 27 && $offset + 8 <= strlen($data)) {
             $v = unpack('J', substr($data, $offset, 8))[1];
             $offset += 8;
+            $iv = (int) $v;
 
-            return (int) $v;
+            return $iv >= 0 ? $iv : null;
         }
 
         return null;
@@ -594,6 +655,11 @@ final class WebAuthn
         return is_array($raw) ? array_values($raw) : [];
     }
 
+    private static function credentialIndexKey(string $credId): string
+    {
+        return 'ariasesu_wa_cid_' . hash('sha256', $credId);
+    }
+
     /**
      * @return array{0: \WP_User, 1: int, 2: array<string, mixed>}|null
      */
@@ -602,6 +668,24 @@ final class WebAuthn
         if ($credId === '') {
             return null;
         }
+        // O(1) indexed lookup first (no 500-user cap).
+        $indexedUsers = get_users([
+            'meta_key' => self::credentialIndexKey($credId),
+            'meta_value' => '1',
+            'number' => 2,
+        ]);
+        foreach ($indexedUsers as $user) {
+            if (! $user instanceof \WP_User) {
+                continue;
+            }
+            $creds = self::getUserCredentials($user->ID);
+            foreach ($creds as $idx => $cred) {
+                if (isset($cred['id']) && is_string($cred['id']) && hash_equals($cred['id'], $credId)) {
+                    return [$user, $idx, $cred];
+                }
+            }
+        }
+        // Fallback scan for legacy credentials registered before the index existed.
         $users = get_users([
             'meta_key' => self::USER_META_KEY,
             'meta_compare' => 'EXISTS',
@@ -614,6 +698,8 @@ final class WebAuthn
             $creds = self::getUserCredentials($user->ID);
             foreach ($creds as $idx => $cred) {
                 if (isset($cred['id']) && is_string($cred['id']) && hash_equals($cred['id'], $credId)) {
+                    update_user_meta($user->ID, self::credentialIndexKey($credId), '1');
+
                     return [$user, $idx, $cred];
                 }
             }
@@ -649,7 +735,6 @@ final class WebAuthn
         );
         wp_localize_script('aria-security-suite-webauthn', 'ariasesuWebAuthn', [
             'root' => esc_url_raw(rest_url('aria-security-suite/v1/webauthn/')),
-            'nonce' => wp_create_nonce('wp_rest'),
         ]);
     }
 }

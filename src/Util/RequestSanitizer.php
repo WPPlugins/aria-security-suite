@@ -86,7 +86,7 @@ final class RequestSanitizer
             return '';
         }
         $remote = self::remoteAddr($server);
-        if ($remote !== '' && ! \AriaSecuritySuite\Firewall\TrustedProxySync::isTrustedRemoteAddr($remote)) {
+        if ($remote === '' || ! \AriaSecuritySuite\Firewall\TrustedProxySync::isTrustedRemoteAddr($remote)) {
             return '';
         }
         $code = strtoupper(self::serverString($server, 'HTTP_CF_IPCOUNTRY'));

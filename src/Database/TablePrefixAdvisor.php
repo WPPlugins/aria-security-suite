@@ -38,7 +38,7 @@ final class TablePrefixAdvisor
             'aria-security-suite'
         );
         echo ' ';
-        echo '<a href="' . esc_url(admin_url('admin.php?page=aria-security-suite-settings')) . '">' . esc_html__('Open WP Security settings', 'aria-security-suite') . '</a>';
+        echo '<a href="' . esc_url(admin_url('admin.php?page=aria-security-suite-hardening')) . '">' . esc_html__('Open Aria Security settings', 'aria-security-suite') . '</a>';
         echo '</p></div>';
     }
 }

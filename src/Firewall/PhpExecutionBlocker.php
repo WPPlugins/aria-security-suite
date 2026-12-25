@@ -15,7 +15,27 @@ final class PhpExecutionBlocker
 
     public static function register(): void
     {
-        add_action('admin_init', [self::class, 'enforceProtection']);
+        add_action('add_option_ariasesu_block_php_uploads', [self::class, 'onOptionChange'], 10, 0);
+        add_action('update_option_ariasesu_block_php_uploads', [self::class, 'onOptionChange'], 10, 0);
+        add_action('admin_init', [self::class, 'maybeEnforceOnceDaily'], 40);
+    }
+
+    public static function onOptionChange(): void
+    {
+        delete_transient('ariasesu_php_blocker_checked');
+        self::enforceProtection();
+    }
+
+    public static function maybeEnforceOnceDaily(): void
+    {
+        if (wp_doing_ajax() || wp_doing_cron() || ! current_user_can('manage_options')) {
+            return;
+        }
+        if (get_transient('ariasesu_php_blocker_checked')) {
+            return;
+        }
+        self::enforceProtection();
+        set_transient('ariasesu_php_blocker_checked', '1', DAY_IN_SECONDS);
     }
 
     public static function enforceProtection(): void
@@ -38,7 +58,7 @@ final class PhpExecutionBlocker
         }
 
         $block = self::MARKER_START . "\n"
-            . "<FilesMatch \"\\.(?i:php[0-9]?|phtml|phar)$\">\n"
+            . "<FilesMatch \"\\.(?i:php[0-9]?|phtml|phar|pht|phps|shtml)(?:\\.|$)\">\n"
             . "  <IfModule mod_authz_core.c>\n"
             . "    Require all denied\n"
             . "  </IfModule>\n"
@@ -50,11 +70,11 @@ final class PhpExecutionBlocker
             . self::MARKER_END . "\n";
 
         if (! file_exists($htaccessPath)) {
-            @file_put_contents($htaccessPath, $block);
+            @file_put_contents($htaccessPath, $block, LOCK_EX);
         } else {
             $existing = @file_get_contents($htaccessPath);
             if (is_string($existing) && strpos($existing, self::MARKER_START) === false) {
-                @file_put_contents($htaccessPath, rtrim($existing) . "\n\n" . $block);
+                @file_put_contents($htaccessPath, rtrim($existing) . "\n\n" . $block, LOCK_EX);
             }
         }
 

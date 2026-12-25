@@ -56,8 +56,11 @@ final class ChecksumVerifier
      */
     private static function verifyCore(): array
     {
-        $version = get_bloginfo('version');
-        $locale = get_locale();
+        $version = function_exists('wp_get_wp_version')
+            ? (string) wp_get_wp_version()
+            : (isset($GLOBALS['wp_version']) ? (string) $GLOBALS['wp_version'] : (string) get_bloginfo('version'));
+        global $wp_local_package;
+        $locale = is_string($wp_local_package ?? null) && $wp_local_package !== '' ? $wp_local_package : 'en_US';
         $url = add_query_arg(
             [
                 'version' => $version,

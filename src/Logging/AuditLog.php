@@ -29,6 +29,7 @@ final class AuditLog
         add_action('deleted_user', [self::class, 'onUserDeleted'], 10, 1);
         add_action('wp_login', [self::class, 'onLogin'], 5, 2);
         add_action('wp_logout', [self::class, 'onLogout']);
+        add_action('added_option', [self::class, 'onOptionAdded'], 10, 2);
         add_action('updated_option', [self::class, 'onOption'], 10, 3);
     }
 
@@ -83,6 +84,14 @@ final class AuditLog
     }
 
     /**
+     * @param mixed $value
+     */
+    public static function onOptionAdded(string $option, $value): void
+    {
+        self::onOption($option, null, $value);
+    }
+
+    /**
      * @param mixed $old
      * @param mixed $new
      */
@@ -102,6 +111,8 @@ final class AuditLog
             'ariasesu_infected_files',
             'ariasesu_db_infections',
             'ariasesu_last_malware_scan',
+            'ariasesu_malware_scan_meta',
+            'ariasesu_quarantine',
             'ariasesu_checksum_mismatches',
             'ariasesu_checksum_last_run',
             'ariasesu_bans_cursor',

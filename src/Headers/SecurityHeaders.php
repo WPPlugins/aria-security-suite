@@ -18,6 +18,7 @@ final class SecurityHeaders
     public static function register(): void
     {
         add_action('send_headers', [self::class, 'send'], 1);
+        add_action('login_init', [self::class, 'send'], 1);
     }
 
     public static function send(): void

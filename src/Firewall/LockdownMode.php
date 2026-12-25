@@ -107,13 +107,22 @@ final class LockdownMode
             echo esc_html__('Site is in emergency lockdown mode.', 'aria-security-suite');
             exit;
         }
-        if (is_admin() || wp_doing_ajax()) {
+        if (is_admin() && ! wp_doing_ajax()) {
             return;
         }
         if (function_exists('is_user_logged_in') && is_user_logged_in() && current_user_can('manage_options')) {
             return;
         }
         if (IpAccessList::isAllowlisted()) {
+            return;
+        }
+        if (wp_doing_ajax()) {
+            if (! ChallengePage::hasPassed()) {
+                status_header(403);
+                nocache_headers();
+                wp_die(esc_html__('Site is in emergency lockdown mode.', 'aria-security-suite'), '', ['response' => 403]);
+            }
+
             return;
         }
         if (! ChallengePage::hasPassed()) {
@@ -128,6 +137,16 @@ final class LockdownMode
     public static function lockRest($result)
     {
         if (is_wp_error($result) || (function_exists('is_user_logged_in') && is_user_logged_in())) {
+            return $result;
+        }
+        $route = '';
+        if (isset($GLOBALS['wp']) && $GLOBALS['wp'] instanceof \WP && ! empty($GLOBALS['wp']->query_vars['rest_route'])) {
+            $route = (string) $GLOBALS['wp']->query_vars['rest_route'];
+        } elseif (isset($_SERVER['REQUEST_URI'])) {
+            $route = sanitize_text_field((string) wp_unslash($_SERVER['REQUEST_URI']));
+        }
+        // Keep passkey sign-in reachable so admins can still authenticate during lockdown.
+        if (strpos($route, '/aria-security-suite/v1/webauthn/login/') !== false) {
             return $result;
         }
 

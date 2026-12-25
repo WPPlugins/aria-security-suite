@@ -82,6 +82,9 @@ final class GeoBlocking
 
     public static function interceptRequest(): void
     {
+        if ((defined('WP_CLI') && WP_CLI) || wp_doing_cron()) {
+            return;
+        }
         if (is_user_logged_in() && current_user_can('manage_options')) {
             return;
         }
@@ -140,7 +143,7 @@ final class GeoBlocking
 
         $url = (string) apply_filters(
             'ariasesu_geo_lookup_url',
-            'http://ip-api.com/json/' . rawurlencode($ip) . '?fields=countryCode',
+            'https://api.country.is/' . rawurlencode($ip),
             $ip
         );
         $response = wp_safe_remote_get($url, ['timeout' => 2, 'redirection' => 0]);
@@ -152,8 +155,9 @@ final class GeoBlocking
 
         $body = wp_remote_retrieve_body($response);
         $data = json_decode($body, true);
-        if (is_array($data) && isset($data['countryCode'])) {
-            $code = strtoupper((string) $data['countryCode']);
+        $rawCode = is_array($data) ? ($data['country'] ?? $data['countryCode'] ?? '') : '';
+        if (is_string($rawCode) && $rawCode !== '') {
+            $code = strtoupper($rawCode);
             if (preg_match('/^[A-Z]{2}$/', $code)) {
                 set_transient($cacheKey, $code, DAY_IN_SECONDS);
 

@@ -28,8 +28,15 @@ final class AdminBar
                 #wpadminbar .ariasesu-grade-c .ab-icon:before { color: #f56e28; content: "\f332"; }
                 #wpadminbar .ariasesu-grade-d .ab-icon:before,
                 #wpadminbar .ariasesu-grade-f .ab-icon:before { color: #d63638; content: "\f332"; }
+                #wpadminbar .ariasesu-adminbar-warn { color: #f86368; font-weight: 600; }
             ';
             wp_add_inline_style('admin-bar', $css);
+        }
+        if (is_admin() && current_user_can('manage_options')) {
+            wp_add_inline_style(
+                'admin-menu',
+                '.ariasesu-submenu-icon{font-size:16px;line-height:1;vertical-align:middle;margin-inline-end:6px;margin-top:-2px;}'
+            );
         }
     }
 

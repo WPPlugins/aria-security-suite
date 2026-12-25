@@ -17,6 +17,9 @@ final class Options
 {
     private const CRED_OPTION = 'ariasesu_credentials_enc';
 
+    /** @var array{site_id: string, api_key: string, site_secret: string, api_base: string}|null */
+    private static ?array $credCache = null;
+
   /** Placeholder shown in admin UI only — never used for outbound requests. */
     public const DEFAULT_API_BASE = 'https://api.example.com';
 
@@ -25,29 +28,28 @@ final class Options
      */
     public static function getCredentials(): array
     {
+        if (self::$credCache !== null) {
+            return self::$credCache;
+        }
         $raw = get_option(self::CRED_OPTION, '');
         if (! is_string($raw) || $raw === '') {
-            return [
-                'site_id' => '',
-                'api_key' => '',
-                'site_secret' => '',
-                'api_base' => '',
-            ];
+            return self::$credCache = self::emptyCreds();
         }
         try {
             $json = Vault::decrypt($raw);
             $data = json_decode($json, true);
             if (! is_array($data)) {
-                return self::emptyCreds();
+                return self::$credCache = self::emptyCreds();
             }
-            return [
+
+            return self::$credCache = [
                 'site_id' => (string) ($data['site_id'] ?? ''),
                 'api_key' => (string) ($data['api_key'] ?? ''),
                 'site_secret' => (string) ($data['site_secret'] ?? ''),
                 'api_base' => (string) ($data['api_base'] ?? ''),
             ];
         } catch (\Throwable $e) {
-            return self::emptyCreds();
+            return self::$credCache = self::emptyCreds();
         }
     }
 
@@ -63,6 +65,12 @@ final class Options
             return;
         }
         update_option(self::CRED_OPTION, Vault::encrypt($json), false);
+        self::$credCache = [
+            'site_id' => (string) ($merged['site_id'] ?? ''),
+            'api_key' => (string) ($merged['api_key'] ?? ''),
+            'site_secret' => (string) ($merged['site_secret'] ?? ''),
+            'api_base' => (string) ($merged['api_base'] ?? ''),
+        ];
     }
 
     public static function getSiteId(): string
@@ -222,17 +230,17 @@ final class Options
 
     public static function getXFrameOptions(): string
     {
-        $v = get_option('ariasesu_x_frame_options', 'SAMEORIGIN');
-        if (! is_string($v) || $v === '') {
+        $v = get_option('ariasesu_x_frame_options', null);
+        if ($v === null) {
             return 'SAMEORIGIN';
         }
 
-        return $v;
+        return is_string($v) ? trim($v) : '';
     }
 
     public static function setXFrameOptions(string $value): void
     {
-        update_option('ariasesu_x_frame_options', $value, false);
+        update_option('ariasesu_x_frame_options', trim($value), true);
     }
 
     public static function nosniffHeaderEnabled(): bool
@@ -481,12 +489,12 @@ final class Options
 
     public static function liveTrafficEnabled(): bool
     {
-        return (bool) get_option('ariasesu_live_traffic_enabled', true);
+        return (bool) get_option('ariasesu_live_traffic_enabled', false);
     }
 
     public static function setLiveTrafficEnabled(bool $on): void
     {
-        update_option('ariasesu_live_traffic_enabled', $on, false);
+        update_option('ariasesu_live_traffic_enabled', $on, true);
     }
 
     public static function localWafEnabled(): bool
@@ -496,7 +504,7 @@ final class Options
 
     public static function setLocalWafEnabled(bool $on): void
     {
-        update_option('ariasesu_local_waf_enabled', $on, false);
+        update_option('ariasesu_local_waf_enabled', $on, true);
     }
 
     /**

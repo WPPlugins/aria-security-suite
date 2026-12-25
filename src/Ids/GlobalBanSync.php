@@ -47,7 +47,7 @@ final class GlobalBanSync
             if (! is_array($item)) {
                 continue;
             }
-            $exp = (int) ($item['expires_at'] ?? 0);
+            $exp = self::parseExpiry($item['expires_at'] ?? 0);
             if ($exp > 0 && $exp <= $now) {
                 continue;
             }
@@ -65,7 +65,7 @@ final class GlobalBanSync
             if (! is_array($b)) {
                 continue;
             }
-            $exp = (int) ($b['expires_at'] ?? 0);
+            $exp = self::parseExpiry($b['expires_at'] ?? 0);
             if ($exp > 0 && $exp <= $now) {
                 continue;
             }
@@ -86,5 +86,31 @@ final class GlobalBanSync
             $merged = array_slice($merged, -5000);
         }
         update_option('ariasesu_global_bans', $merged, false);
+    }
+
+    /**
+     * Supports both Unix timestamps and ISO-8601 date strings.
+     *
+     * @param mixed $raw
+     */
+    public static function parseExpiry($raw): int
+    {
+        if (is_int($raw) || is_float($raw)) {
+            return (int) $raw;
+        }
+        if (is_string($raw)) {
+            $trim = trim($raw);
+            if ($trim === '') {
+                return 0;
+            }
+            if (ctype_digit($trim)) {
+                return (int) $trim;
+            }
+            $ts = strtotime($trim);
+
+            return $ts !== false ? $ts : 0;
+        }
+
+        return 0;
     }
 }

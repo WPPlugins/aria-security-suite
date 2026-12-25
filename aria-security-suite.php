@@ -4,7 +4,7 @@
  * Plugin Name:       Aria Security Suite
  * Plugin URI:        https://ariacoder.ir/aria-security-suite-wordpress/
  * Description:       Standalone WordPress security: local WAF, TOTP 2FA, malware scanner, hardening, and optional Enterprise API.
- * Version:           1.5.0
+ * Version:           1.5.1
  * Requires at least: 6.8
  * Requires PHP:      8.2
  * Tested up to:      7.1
@@ -20,7 +20,7 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
-define('ARIASECU_VERSION', '1.5.0');
+define('ARIASECU_VERSION', '1.5.1');
 define('ARIASECU_MIN_WP', '6.8');
 define('ARIASECU_MIN_PHP', '8.2');
 define('ARIASECU_PLUGIN_FILE', __FILE__);

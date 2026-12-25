@@ -20,23 +20,19 @@ final class HardeningService
         if (Options::hardeningFileEditorEnabled() && ! defined('DISALLOW_FILE_EDIT')) {
             define('DISALLOW_FILE_EDIT', true);
         }
-        if (Options::hardeningForceSslEnabled()) {
-            if (! defined('FORCE_SSL_ADMIN')) {
-                define('FORCE_SSL_ADMIN', true);
-            }
-            if (function_exists('force_ssl_admin')) {
-                force_ssl_admin(true);
-            }
+        if (Options::hardeningForceSslEnabled() && function_exists('force_ssl_admin')) {
+            force_ssl_admin(true);
         }
     }
 
     public static function register(): void
     {
         if (Options::hardeningUserEnumEnabled()) {
-            add_action('template_redirect', [self::class, 'blockAuthorArchives']);
+            add_action('template_redirect', [self::class, 'blockAuthorArchives'], 1);
             add_filter('redirect_canonical', [self::class, 'blockAuthorQuery'], 10, 2);
             add_filter('rest_endpoints', [self::class, 'lockUsersRest']);
             add_filter('oembed_response_data', [self::class, 'stripOembedAuthor'], 10, 1);
+            add_filter('wp_sitemaps_add_provider', [self::class, 'disableUsersSitemap'], 10, 2);
         }
         if (Options::hardeningRestLockEnabled()) {
             add_filter('rest_authentication_errors', [self::class, 'restrictAnonymousRest']);
@@ -44,7 +40,7 @@ final class HardeningService
         if (Options::hardeningAppPasswordsDisabled()) {
             add_filter('wp_is_application_passwords_available', '__return_false');
         }
-        if (Options::hardeningSecureCookiesEnabled()) {
+        if (Options::hardeningSecureCookiesEnabled() && is_ssl()) {
             add_filter('secure_auth_cookie', '__return_true');
             add_filter('secure_logged_in_cookie', '__return_true');
         }
@@ -63,10 +59,31 @@ final class HardeningService
 
     public static function blockAuthorArchives(): void
     {
-        if (is_author()) {
-            wp_safe_redirect(home_url('/'), 301);
-            exit;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $hasAuthorParam = ! is_admin() && (isset($_REQUEST['author']) || isset($_REQUEST['author_name']));
+        if (is_author() || $hasAuthorParam) {
+            status_header(404);
+            nocache_headers();
+            wp_die(
+                esc_html__('Not found.', 'aria-security-suite'),
+                esc_html__('Not Found', 'aria-security-suite'),
+                ['response' => 404]
+            );
         }
+    }
+
+    /**
+     * @param mixed  $provider
+     * @param string $name
+     * @return mixed
+     */
+    public static function disableUsersSitemap($provider, $name = '')
+    {
+        if ($name === 'users') {
+            return false;
+        }
+
+        return $provider;
     }
 
     /**
@@ -78,7 +95,7 @@ final class HardeningService
     {
         unset($requested);
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        if (isset($_GET['author']) && ! is_admin()) {
+        if (isset($_REQUEST['author']) && ! is_admin()) {
             return false;
         }
 
@@ -149,6 +166,8 @@ final class HardeningService
             '/wc/',
             '/wc-auth/',
             '/wc-store/',
+            '/aria-security-suite/v1/webauthn/login/',
+            '/aria-security-suite/v1/csp-report',
         ]);
         foreach ($allowed as $prefix) {
             $prefix = (string) $prefix;

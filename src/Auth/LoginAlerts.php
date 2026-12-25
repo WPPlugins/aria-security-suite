@@ -66,4 +66,24 @@ final class LoginAlerts
         );
         wp_mail($email, $subject, $body);
     }
+
+    private static function ipPrefix(string $ip): string
+    {
+        $bin = @inet_pton($ip);
+        if ($bin === false) {
+            return $ip;
+        }
+        if (strlen($bin) === 4) {
+            $masked = substr($bin, 0, 3) . "\x00";
+
+            return (string) (@inet_ntop($masked) ?: $ip);
+        }
+        if (strlen($bin) === 16) {
+            $masked = substr($bin, 0, 6) . str_repeat("\x00", 10);
+
+            return (string) (@inet_ntop($masked) ?: $ip);
+        }
+
+        return $ip;
+    }
 }

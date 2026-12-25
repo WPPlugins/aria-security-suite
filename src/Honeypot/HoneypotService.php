@@ -154,7 +154,7 @@ final class HoneypotService
                 'reason' => $reason,
                 // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
                 'context' => ['uri' => RequestSanitizer::serverString($_SERVER, 'REQUEST_URI')],
-            ]);
+            ], 2, 0);
         }
         WebhookNotifier::maybeAlert('high', 'Honeypot: blocked IP reported to API', ['ip' => $ip, 'reason' => $reason]);
         do_action('ariasesu_ip_banned', $ip, $reason);
@@ -268,7 +268,7 @@ final class HoneypotService
                 'ip' => $ip,
                 'reason' => 'form_honeypot_' . $context,
                 'context' => [],
-            ]);
+            ], 2, 0);
         }
     }
 }

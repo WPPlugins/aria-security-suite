@@ -58,31 +58,46 @@ final class RemoteLogger
         if (! Options::isConfigured()) {
             return;
         }
-        $rows = EventsRepository::getUnsynced(40);
-        if ($rows === []) {
-            return;
-        }
-        $events = [];
-        $ids = [];
-        foreach ($rows as $row) {
-            $ids[] = (int) $row['id'];
-            $ctx = null;
-            if (! empty($row['context'])) {
-                $decoded = json_decode((string) $row['context'], true);
-                $ctx = is_array($decoded) ? $decoded : [];
-            }
-            $events[] = [
-                'ts' => strtotime((string) $row['created_at']) ?: time(),
-                'level' => (string) $row['level'],
-                'type' => (string) $row['event_type'],
-                'message' => (string) $row['message'],
-                'context' => $ctx ?? new \stdClass(),
-            ];
-        }
         $client = new Client();
-        $res = $client->postJson('/v1/log/ingest', ['events' => $events]);
-        if ($res['ok']) {
+        $started = microtime(true);
+        for ($batchNum = 0; $batchNum < 5; $batchNum++) {
+            if ((microtime(true) - $started) > 10.0) {
+                break;
+            }
+            $rows = EventsRepository::getUnsynced(100);
+            if ($rows === []) {
+                break;
+            }
+            $events = [];
+            $ids = [];
+            foreach ($rows as $row) {
+                $ids[] = (int) $row['id'];
+                $ctx = [];
+                if (! empty($row['context'])) {
+                    $decoded = json_decode((string) $row['context'], true);
+                    $ctx = is_array($decoded) ? $decoded : [];
+                }
+                $rowIp = (string) ($row['ip'] ?? '');
+                if ($rowIp !== '' && ! isset($ctx['ip'])) {
+                    $ctx['ip'] = $rowIp;
+                }
+                $events[] = [
+                    'ts' => strtotime((string) $row['created_at']) ?: time(),
+                    'level' => (string) $row['level'],
+                    'type' => (string) $row['event_type'],
+                    'ip' => $rowIp,
+                    'message' => (string) $row['message'],
+                    'context' => $ctx !== [] ? $ctx : new \stdClass(),
+                ];
+            }
+            $res = $client->postJson('/v1/log/ingest', ['events' => $events]);
+            if (! $res['ok']) {
+                break;
+            }
             EventsRepository::markSynced($ids);
+            if (count($rows) < 100) {
+                break;
+            }
         }
     }
 }

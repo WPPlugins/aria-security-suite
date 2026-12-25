@@ -10,6 +10,7 @@ if (! defined('ABSPATH')) {
 
 use AriaSecuritySuite\Admin\AdminUi;
 use AriaSecuritySuite\Admin\SecurityScore;
+use AriaSecuritySuite\Database\Schema;
 use AriaSecuritySuite\Settings\Options;
 
 /**
@@ -25,6 +26,39 @@ final class NetworkAdmin
         add_action('network_admin_menu', [self::class, 'menu']);
         add_action('network_admin_edit_ariasesu_network', [self::class, 'save']);
         add_action('admin_enqueue_scripts', [self::class, 'enqueueAssets']);
+        add_action('wp_initialize_site', [self::class, 'onNewSite'], 20, 1);
+    }
+
+    /**
+     * Apply network baseline hardening automatically to newly provisioned subsites.
+     *
+     * @param \WP_Site|mixed $newSite
+     */
+    public static function onNewSite($newSite): void
+    {
+        if (! (bool) get_site_option('ariasesu_network_hardening', false)) {
+            return;
+        }
+        $blogId = is_object($newSite) && isset($newSite->blog_id) ? (int) $newSite->blog_id : 0;
+        if ($blogId < 1) {
+            return;
+        }
+        switch_to_blog($blogId);
+        try {
+            Schema::maybeUpgrade();
+            self::applyBaseline();
+        } finally {
+            restore_current_blog();
+        }
+    }
+
+    private static function applyBaseline(): void
+    {
+        Options::setHardeningFileEditorEnabled(true);
+        Options::setHardeningUserEnumEnabled(true);
+        Options::setXmlrpcMode('disabled');
+        Options::setLocalWafEnabled(true);
+        delete_transient('ariasesu_score_cache');
     }
 
     public static function enqueueAssets(string $hook): void
@@ -65,14 +99,18 @@ final class NetworkAdmin
             $offset = 0;
             $batch = 100;
             do {
-                $sites = get_sites(['number' => $batch, 'offset' => $offset]);
+                $sites = get_sites([
+                    'archived' => 0,
+                    'spam' => 0,
+                    'deleted' => 0,
+                    'number' => $batch,
+                    'offset' => $offset,
+                ]);
                 foreach ($sites as $site) {
                     switch_to_blog((int) $site->blog_id);
                     try {
-                        Options::setHardeningFileEditorEnabled(true);
-                        Options::setHardeningUserEnumEnabled(true);
-                        Options::setXmlrpcMode('disabled');
-                        Options::setLocalWafEnabled(true);
+                        Schema::maybeUpgrade();
+                        self::applyBaseline();
                     } finally {
                         restore_current_blog();
                     }
@@ -90,6 +128,10 @@ final class NetworkAdmin
             return;
         }
         AdminUi::wrapOpen(__('Aria Network Security', 'aria-security-suite'));
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        if (isset($_GET['updated'])) {
+            echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Network defaults saved and applied to active sites.', 'aria-security-suite') . '</p></div>';
+        }
         echo '<form method="post" action="' . esc_url(network_admin_url('edit.php?action=ariasesu_network')) . '">';
         wp_nonce_field('ariasesu_network_save');
         AdminUi::cardOpen(__('Network defaults', 'aria-security-suite'), 'networking');
@@ -101,10 +143,14 @@ final class NetworkAdmin
 
         AdminUi::cardOpen(__('Site scores', 'aria-security-suite'), 'awards');
         echo '<table class="widefat striped"><thead><tr><th>' . esc_html__('Site', 'aria-security-suite') . '</th><th>' . esc_html__('Score', 'aria-security-suite') . '</th><th>' . esc_html__('Grade', 'aria-security-suite') . '</th></tr></thead><tbody>';
-        foreach (get_sites(['number' => 100]) as $site) {
+        foreach (get_sites(['archived' => 0, 'spam' => 0, 'deleted' => 0, 'number' => 50]) as $site) {
             switch_to_blog((int) $site->blog_id);
             try {
-                $score = SecurityScore::calculate();
+                $score = get_transient('ariasesu_score_cache');
+                if (! is_array($score) || ! isset($score['score'], $score['grade'])) {
+                    $score = SecurityScore::calculate();
+                    set_transient('ariasesu_score_cache', $score, 5 * MINUTE_IN_SECONDS);
+                }
                 $url = get_home_url();
             } finally {
                 restore_current_blog();

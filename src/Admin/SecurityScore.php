@@ -44,7 +44,11 @@ final class SecurityScore
             $recommendations[] = __('Enable login and form honeypots.', 'aria-security-suite');
         }
 
-        if ((bool) get_option('ariasesu_2fa_enabled', false) || self::anyTotpEnrolled()) {
+        $isHttps = is_ssl()
+            || (function_exists('wp_is_using_https') && wp_is_using_https())
+            || strpos((string) home_url(), 'https://') === 0;
+
+        if ((Options::isConfigured() && (bool) get_option('ariasesu_2fa_enabled', false)) || self::anyTotpEnrolled()) {
             $score += 10;
         } else {
             $recommendations[] = __('Enroll an administrator in TOTP 2FA.', 'aria-security-suite');
@@ -62,13 +66,14 @@ final class SecurityScore
             $recommendations[] = __('Enable official checksum verification.', 'aria-security-suite');
         }
 
-        if (Options::getXFrameOptions() !== '' && Options::nosniffHeaderEnabled()) {
+        $xfo = Options::getXFrameOptions();
+        if ($xfo !== '' && strcasecmp($xfo, 'off') !== 0 && Options::nosniffHeaderEnabled()) {
             $score += 6;
         } else {
             $recommendations[] = __('Configure security headers.', 'aria-security-suite');
         }
 
-        if (Options::hstsEnabled() && is_ssl()) {
+        if (Options::hstsEnabled() && $isHttps) {
             $score += 6;
         } else {
             $recommendations[] = __('Enable HSTS on HTTPS.', 'aria-security-suite');
@@ -92,7 +97,7 @@ final class SecurityScore
             $recommendations[] = __('Turn on the admin audit log.', 'aria-security-suite');
         }
 
-        if (is_ssl()) {
+        if ($isHttps) {
             $score += 6;
         } else {
             $recommendations[] = __('Serve the site over HTTPS.', 'aria-security-suite');

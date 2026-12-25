@@ -515,8 +515,8 @@ final class AdminMenu
         echo '<label><input type="checkbox" name="ariasesu_live_traffic_enabled" value="1" ' . checked($enabled, true, false) . ' /> ';
         echo esc_html__('Enable real-time logging of all requests to the database', 'aria-security-suite') . '</label>';
         echo '</td></tr></table>';
-        self::formSubmit();
         AdminUi::cardClose();
+        self::formSubmit();
 
         if ($enabled) {
             AdminUi::cardOpen(esc_html__('Live Traffic Dashboard', 'aria-security-suite'), 'visibility');
@@ -694,7 +694,12 @@ final class AdminMenu
         echo '<table class="form-table" role="presentation">';
         echo '<tr><th scope="row">' . esc_html__('Login Honeypot', 'aria-security-suite') . '</th><td>';
         echo '<label><input type="checkbox" name="ariasesu_honeypot_login" value="1" ' . checked(Options::honeypotLoginEnabled(), true, false) . ' /> ';
-        echo esc_html__('Trap for wp-login without token', 'aria-security-suite') . '</label></td></tr>';
+        echo esc_html__('Trap for wp-login without token', 'aria-security-suite') . '</label>';
+        if (Options::honeypotLoginEnabled()) {
+            $tokenUrl = add_query_arg('wsec_token', Options::getLoginSecret(), site_url('wp-login.php', 'login'));
+            echo '<p class="description">' . esc_html__('Bookmark your private login URL:', 'aria-security-suite') . ' <code>' . esc_html($tokenUrl) . '</code></p>';
+        }
+        echo '</td></tr>';
         echo '<tr><th scope="row">' . esc_html__('Form Honeypot', 'aria-security-suite') . '</th><td>';
         echo '<label><input type="checkbox" name="ariasesu_form_honeypot" value="1" ' . checked(Options::formHoneypotEnabled(), true, false) . ' /> ';
         echo esc_html__('Comments and Registration', 'aria-security-suite') . '</label></td></tr>';
@@ -745,9 +750,20 @@ final class AdminMenu
         echo '</td></tr>';
         echo '<tr><th scope="row">' . esc_html__('Scheduled Events', 'aria-security-suite') . '</th><td><ul class="ariasesu-cron-list">';
         foreach (['ariasesu_cron_heartbeat', 'ariasesu_cron_sync', 'ariasesu_cron_integrity', 'ariasesu_cron_log_rotate'] as $h) {
-            $next = wp_next_scheduled($h);
+            $next = false;
+            $runner = 'WP-Cron';
+            if ($as && Options::useActionScheduler() && function_exists('as_next_scheduled_action') && in_array($h, ['ariasesu_cron_heartbeat', 'ariasesu_cron_sync'], true)) {
+                $asNext = as_next_scheduled_action($h, [], 'aria-security-suite');
+                if (is_int($asNext) && $asNext > 0) {
+                    $next = $asNext;
+                    $runner = 'Action Scheduler';
+                }
+            }
+            if (! $next) {
+                $next = wp_next_scheduled($h);
+            }
             echo '<li><code>' . esc_html($h) . '</code> — ';
-            echo $next ? esc_html(wp_date('Y-m-d H:i:s', $next)) : esc_html__('Unknown', 'aria-security-suite');
+            echo $next ? esc_html(wp_date('Y-m-d H:i:s', (int) $next) . ' (' . $runner . ')') : esc_html__('Not scheduled', 'aria-security-suite');
             echo '</li>';
         }
         echo '</ul></td></tr>';
@@ -767,7 +783,9 @@ final class AdminMenu
         echo '<li>' . esc_html__('Enable TOTP 2FA from your WordPress profile. API email 2FA remains optional.', 'aria-security-suite') . '</li>';
         echo '<li>' . esc_html__('Use Tools for CSV/HTML exports and local encrypted backups. WP-CLI: wp aria score', 'aria-security-suite') . '</li>';
         echo '</ol>';
-        echo '<p><a class="button" href="' . esc_url(plugins_url('README.md', ARIASECU_PLUGIN_FILE)) . '" target="_blank" rel="noopener noreferrer">README.md</a></p>';
+        if (file_exists(ARIASECU_PLUGIN_DIR . 'README.md')) {
+            echo '<p><a class="button" href="' . esc_url(plugins_url('README.md', ARIASECU_PLUGIN_FILE)) . '" target="_blank" rel="noopener noreferrer">README.md</a></p>';
+        }
         AdminUi::cardClose();
     }
 }

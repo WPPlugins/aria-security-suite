@@ -53,26 +53,39 @@ final class QueryAnalyzer
 
     private static bool $inInspect = false;
 
+    /** @var list<string>|null */
+    private static ?array $compiledPatterns = null;
+
     /**
      * @param string $query
      * @return string
      */
     public static function inspect($query)
     {
-        if (self::$inInspect || ! is_string($query) || strlen($query) < 20) {
+        if (self::$inInspect || ! is_string($query)) {
             return $query;
         }
-        $patterns = self::PATTERNS;
-        if (self::extendedPatternsEnabled()) {
-            $patterns = array_merge($patterns, self::EXTENDED_PATTERNS);
+        $len = strlen($query);
+        if ($len < 20 || $len > 65536) {
+            return $query;
+        }
+        // Never flag Aria's own security event inserts (which may contain blocked SQLi payloads in message/context).
+        if (strpos($query, 'ariasesu_events') !== false) {
+            return $query;
+        }
+        if (self::$compiledPatterns === null) {
+            self::$compiledPatterns = self::extendedPatternsEnabled()
+                ? array_merge(self::PATTERNS, self::EXTENDED_PATTERNS)
+                : self::PATTERNS;
         }
         self::$inInspect = true;
         try {
-            foreach ($patterns as $p) {
+            foreach (self::$compiledPatterns as $p) {
                 if (preg_match($p, $query)) {
                     // Log locally for background sync; never block SQL execution with synchronous HTTP calls.
                     RemoteLogger::log('sql_suspicious', 'warning', 'Suspicious SQL pattern detected', [
-                        'length' => strlen($query),
+                        'length' => $len,
+                        'pattern' => $p,
                         'fingerprint' => hash('sha256', $query),
                     ]);
                     break;

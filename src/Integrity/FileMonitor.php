@@ -51,30 +51,31 @@ final class FileMonitor
                 ),
                 ARRAY_A
             );
-            $changed = ! $row
-                || (int) $row['mtime'] !== $mtime
-                || (string) $row['sha256'] !== $sha;
-            if ($row && $changed) {
-                RemoteLogger::log('file_changed', 'warning', 'Monitored file changed', [
+            $hashChanged = $row && (string) $row['sha256'] !== $sha;
+            $metaChanged = ! $row || (int) $row['mtime'] !== $mtime || $hashChanged;
+            if ($hashChanged) {
+                RemoteLogger::log('file_changed', 'warning', 'Monitored file content changed', [
                     'path' => $norm,
                     'old_mtime' => $row['mtime'],
                     'new_mtime' => $mtime,
                 ]);
             }
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $wpdb->replace(
-                $table,
-                [
-                    'path_hash' => $hash,
-                    'path_text' => $norm,
-                    'mtime' => $mtime,
-                    'sha256' => $sha,
-                    'component' => 'core',
-                ],
-                ['%s', '%s', '%d', '%s', '%s']
-            );
+            if ($metaChanged) {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                $wpdb->replace(
+                    $table,
+                    [
+                        'path_hash' => $hash,
+                        'path_text' => $norm,
+                        'mtime' => $mtime,
+                        'sha256' => $sha,
+                        'component' => 'core',
+                    ],
+                    ['%s', '%s', '%d', '%s', '%s']
+                );
+            }
 
-            if ($changed && Options::sandboxAllowed() && Options::isConfigured() && basename($norm) !== 'wp-config.php') {
+            if ($hashChanged && Options::sandboxAllowed() && Options::isConfigured() && basename($norm) !== 'wp-config.php') {
                 self::maybeSubmitSandbox($norm, $sha, $path);
             }
         }

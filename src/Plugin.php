@@ -189,7 +189,9 @@ final class Plugin
     public static function ensureCrons(): void
     {
         $useAs = ActionSchedulerBridge::available() && Options::useActionScheduler();
-        if (! $useAs) {
+        if ($useAs) {
+            ActionSchedulerBridge::ensureScheduled(true);
+        } else {
             if (! wp_next_scheduled('ariasesu_cron_heartbeat')) {
                 wp_schedule_event(time() + 60, 'ariasesu_15min', 'ariasesu_cron_heartbeat');
             }
@@ -204,6 +206,8 @@ final class Plugin
             wp_schedule_event(time() + 900, 'daily', 'ariasesu_cron_log_rotate');
         }
         EmailDigest::syncSchedule();
+        MalwareScanner::syncSchedule();
+        VulnerabilityScanner::syncSchedule();
     }
 
     public static function deactivate(): void

@@ -27,6 +27,8 @@ final class BehavioralAnalysis
     {
         add_action('template_redirect', [self::class, 'onTemplateRedirect'], 1);
         add_action('set_user_role', [self::class, 'onSetUserRole'], 10, 3);
+        add_action('add_user_role', [self::class, 'onAddUserRole'], 10, 2);
+        add_action('granted_super_admin', [self::class, 'onGrantedSuperAdmin'], 10, 1);
     }
 
     public static function onTemplateRedirect(): void
@@ -71,7 +73,9 @@ final class BehavioralAnalysis
 
         $threshold = Options::getRapidNavThreshold();
         if ($hits >= $threshold) {
-            if ($hits === $threshold) {
+            $alertKey = 'ariasesu_nav_alert_' . substr(hash('sha256', $ip . '|' . $windowStart), 0, 20);
+            if (! get_transient($alertKey)) {
+                set_transient($alertKey, '1', 120);
                 RemoteLogger::log('rapid_navigation', 'warning', 'Rapid front-end navigation pattern', [
                     'ip' => $ip,
                     'hits_per_min' => $hits,
@@ -124,6 +128,23 @@ final class BehavioralAnalysis
     }
 
     /**
+     * @param int    $userId
+     * @param string $role
+     */
+    public static function onAddUserRole($userId, $role): void
+    {
+        self::onSetUserRole((int) $userId, (string) $role, []);
+    }
+
+    /**
+     * @param int $userId
+     */
+    public static function onGrantedSuperAdmin($userId): void
+    {
+        self::onSetUserRole((int) $userId, 'super_admin', []);
+    }
+
+    /**
      * @param array<string, mixed> $payload
      */
     private static function notifyApi(string $type, array $payload): void
@@ -136,6 +157,6 @@ final class BehavioralAnalysis
             'type' => $type,
             'payload' => $payload,
             'site_url' => home_url(),
-        ]);
+        ], 2, 0);
     }
 }

@@ -66,8 +66,26 @@ final class Commands
         unset($args, $assocArgs);
         MalwareScanner::runScan(true);
         $files = get_option('ariasesu_infected_files', []);
+        $dbHits = get_option('ariasesu_db_infections', []);
         $count = is_array($files) ? count($files) : 0;
-        \WP_CLI::success(sprintf('Scan finished. Suspicious files: %d', $count));
+        $dbCount = is_array($dbHits) ? count($dbHits) : 0;
+        if (is_array($files)) {
+            foreach ($files as $f) {
+                \WP_CLI::log(' [file] ' . (string) $f);
+            }
+        }
+        if (is_array($dbHits)) {
+            foreach ($dbHits as $h) {
+                if (is_array($h)) {
+                    \WP_CLI::log(' [db] ' . (string) ($h['type'] ?? 'record') . ' #' . (int) ($h['id'] ?? 0));
+                }
+            }
+        }
+        if ($count > 0 || $dbCount > 0) {
+            \WP_CLI::warning(sprintf('Scan finished. Suspicious files: %d | Suspicious DB records: %d', $count, $dbCount));
+        } else {
+            \WP_CLI::success('Scan finished. No suspicious files or DB records found.');
+        }
     }
 
     /**
@@ -123,9 +141,32 @@ final class Commands
             \WP_CLI::success('Added to blocklist.');
             return;
         }
-        $list = array_values(array_filter($list, static function ($item) use ($ip) {
-            return (string) $item !== $ip;
+        $parsed = IpMatcher::parseList($ip);
+        if ($parsed === []) {
+            \WP_CLI::error('Invalid IP address or CIDR range: ' . $ip);
+        }
+        $target = $parsed[0];
+        $targetBin = IpMatcher::isValidIp($target) ? @inet_pton($target) : false;
+        $before = count($list);
+        $list = array_values(array_filter($list, static function ($item) use ($target, $targetBin): bool {
+            $s = (string) $item;
+            if ($s === $target) {
+                return false;
+            }
+            if ($targetBin !== false && IpMatcher::isValidIp($s)) {
+                $itemBin = @inet_pton($s);
+                if ($itemBin !== false && strlen($itemBin) === strlen($targetBin) && hash_equals($itemBin, $targetBin)) {
+                    return false;
+                }
+            }
+
+            return true;
         }));
+        if (count($list) === $before) {
+            \WP_CLI::warning('Entry was not found in blocklist: ' . $target);
+
+            return;
+        }
         Options::setIpBlocklist($list);
         \WP_CLI::success('Removed from blocklist.');
     }

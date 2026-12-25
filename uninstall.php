@@ -82,6 +82,7 @@ $ariasesu_opts = [
     'ariasesu_infected_files',
     'ariasesu_db_infections',
     'ariasesu_last_malware_scan',
+    'ariasesu_malware_scan_meta',
     'ariasesu_quarantine',
     'ariasesu_last_digest',
     'ariasesu_onboarding_done',
@@ -146,6 +147,8 @@ delete_transient('ariasesu_ua_bad_rules');
 delete_transient('ariasesu_score_cache');
 delete_transient('ariasesu_as_checked');
 delete_transient('ariasesu_migration_lock');
+delete_transient('ariasesu_php_blocker_checked');
+delete_transient('ariasesu_plugin_report_cd');
 
 if (is_multisite()) {
     delete_site_option('ariasesu_network_hardening');
@@ -188,6 +191,8 @@ foreach ($ariasesu_cron_hooks as $ariasesu_hook) {
 }
 
 global $wpdb;
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", 'ariasesu\_wa\_cid\_%'));
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
 $wpdb->query("DROP TABLE IF EXISTS {$wpdb->prefix}ariasesu_integrity");
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange

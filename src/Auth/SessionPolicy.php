@@ -116,13 +116,17 @@ final class SessionPolicy
         }
     }
 
-    public static function idleLoginMessage(string $message): string
+    /**
+     * @param mixed $message
+     */
+    public static function idleLoginMessage($message): string
     {
+        $out = is_string($message) ? $message : '';
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         if (isset($_GET['ariasesu_idle']) && (string) $_GET['ariasesu_idle'] === '1') {
-            $message .= '<p class="message">' . esc_html__('You were signed out automatically due to inactivity.', 'aria-security-suite') . '</p>';
+            $out .= '<p class="message">' . esc_html__('You were signed out automatically due to inactivity.', 'aria-security-suite') . '</p>';
         }
 
-        return $message;
+        return $out;
     }
 }

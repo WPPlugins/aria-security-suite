@@ -23,7 +23,6 @@ final class FormProtection
         add_action('comment_form_after_fields', [self::class, 'renderHoneypotField']);
         add_action('comment_form_logged_in_after', [self::class, 'renderHoneypotField']);
         add_action('register_form', [self::class, 'renderHoneypotField']);
-        add_action('wp_enqueue_scripts', [self::class, 'enqueueStyles']);
 
         // Check submission
         add_filter('preprocess_comment', [self::class, 'checkHoneypot']);
@@ -50,47 +49,67 @@ final class FormProtection
         echo '<p class="ariasesu-hp-form"><label>' . esc_html__('Leave this field empty:', 'aria-security-suite') . ' <input type="text" name="' . esc_attr($name) . '" value="" tabindex="-1" autocomplete="off" /></label></p>';
     }
 
-    private static function getFieldName(): string
+    private static function getFieldName(?string $day = null): string
     {
-        return 'ariasesu_hp_' . substr(md5(gmdate('Y-m-d') . NONCE_SALT), 0, 8);
+        $date = $day ?? gmdate('Y-m-d');
+
+        return 'ariasesu_hp_' . substr(md5($date . NONCE_SALT), 0, 8);
     }
 
-    public static function checkHoneypot(array $commentdata): array
+    private static function isTripped(): bool
     {
-        $name = self::getFieldName();
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing
-        if (isset($_POST[$name]) && $_POST[$name] !== '') {
+        foreach ([self::getFieldName(gmdate('Y-m-d')), self::getFieldName(gmdate('Y-m-d', time() - DAY_IN_SECONDS))] as $name) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing
+            if (isset($_POST[$name]) && is_scalar($_POST[$name]) && (string) wp_unslash((string) $_POST[$name]) !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param mixed $commentdata
+     * @return mixed
+     */
+    public static function checkHoneypot($commentdata)
+    {
+        if (self::isTripped()) {
             self::logSpamAttempt();
             wp_die(esc_html__('Spam detected.', 'aria-security-suite'), esc_html__('Error', 'aria-security-suite'), ['response' => 403]);
         }
+
         return $commentdata;
     }
 
     /**
-     * @param \WP_Error $errors
-     * @param string $sanitized_user_login
-     * @param string $user_email
-     * @return \WP_Error
+     * @param mixed $errors
+     * @param mixed $sanitized_user_login
+     * @param mixed $user_email
+     * @return mixed
      */
-    public static function checkRegistrationHoneypot(\WP_Error $errors, string $sanitized_user_login, string $user_email): \WP_Error
+    public static function checkRegistrationHoneypot($errors, $sanitized_user_login = '', $user_email = '')
     {
-        $name = self::getFieldName();
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing
-        if (isset($_POST[$name]) && $_POST[$name] !== '') {
+        unset($sanitized_user_login, $user_email);
+        if (self::isTripped() && $errors instanceof \WP_Error) {
             self::logSpamAttempt();
             $errors->add('spam_detected', esc_html__('Registration blocked for security reasons.', 'aria-security-suite'));
         }
+
         return $errors;
     }
 
-    public static function appendCf7Honeypot(string $html): string
+    /**
+     * @param mixed $html
+     */
+    public static function appendCf7Honeypot($html): string
     {
         $name = self::getFieldName();
         $field = '<p class="ariasesu-hp-form"><label>'
             . esc_html__('Leave this field empty:', 'aria-security-suite')
             . ' <input type="text" name="' . esc_attr($name) . '" value="" tabindex="-1" autocomplete="off" /></label></p>';
 
-        return $html . $field;
+        return (string) $html . $field;
     }
 
     /**
@@ -101,9 +120,7 @@ final class FormProtection
     public static function checkCf7Honeypot($contact_form, &$abort = false, $submission = null): void
     {
         unset($contact_form, $submission);
-        $name = self::getFieldName();
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing
-        if (isset($_POST[$name]) && (string) wp_unslash($_POST[$name]) !== '') {
+        if (self::isTripped()) {
             self::logSpamAttempt();
             $abort = true;
         }

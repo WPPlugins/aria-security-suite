@@ -16,11 +16,11 @@ final class Schema
     public static function maybeUpgrade(): void
     {
         $current = (int) get_option('ariasesu_schema_version', 0);
-        if ($current >= 130) {
+        if ($current >= 140) {
             return;
         }
         self::createTables();
-        update_option('ariasesu_schema_version', 130, false);
+        update_option('ariasesu_schema_version', 140, true);
     }
 
     public static function createTables(): void
@@ -44,7 +44,9 @@ final class Schema
             PRIMARY KEY (id),
             KEY idx_created (created_at),
             KEY idx_synced (synced),
-            KEY idx_type (event_type)
+            KEY idx_type (event_type),
+            KEY idx_type_id (event_type, id),
+            KEY idx_created_type (created_at, event_type)
         ) {$charset};";
 
         dbDelta($sql);
@@ -56,7 +58,8 @@ final class Schema
             hits INT UNSIGNED NOT NULL DEFAULT 0,
             risk_score SMALLINT UNSIGNED NOT NULL DEFAULT 0,
             PRIMARY KEY (id),
-            UNIQUE KEY uq_bucket_window (bucket, window_start)
+            UNIQUE KEY uq_bucket_window (bucket, window_start),
+            KEY idx_window_start (window_start)
         ) {$charset};";
 
         dbDelta($sql2);

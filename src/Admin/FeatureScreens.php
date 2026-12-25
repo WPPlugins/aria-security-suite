@@ -176,7 +176,7 @@ final class FeatureScreens
         echo '</td></tr>';
         echo '<tr><th>' . esc_html__('Country codes', 'aria-security-suite') . '</th><td>';
         echo '<input type="text" name="ariasesu_geo_countries" class="regular-text" value="' . esc_attr(implode(',', Options::getGeoCountries())) . '" />';
-        echo '<p class="description">' . esc_html__('ISO codes, comma-separated (e.g. IR,DE,US). Uses CF-IPCountry, then GeoIP, then ip-api.com.', 'aria-security-suite') . '</p></td></tr>';
+        echo '<p class="description">' . esc_html__('ISO codes, comma-separated (e.g. IR,DE,US). Uses CF-IPCountry, then GeoIP, then country.is.', 'aria-security-suite') . '</p></td></tr>';
         echo '<tr><th>' . esc_html__('Geo-Login Allowed Countries', 'aria-security-suite') . '</th><td>';
         echo '<input type="text" name="ariasesu_geo_login_countries" class="regular-text" value="' . esc_attr(implode(',', Options::getGeoLoginCountries())) . '" placeholder="e.g. IR,DE" />';
         echo '<p class="description">' . esc_html__('Optional: restrict wp-login.php only to these countries while keeping the public site open worldwide.', 'aria-security-suite') . '</p></td></tr>';
@@ -356,6 +356,27 @@ final class FeatureScreens
             echo '<h3>' . esc_html__('Suspicious files', 'aria-security-suite') . '</h3><ul>';
             foreach ($infected as $file) {
                 echo '<li><code>' . esc_html((string) $file) . '</code></li>';
+            }
+            echo '</ul>';
+        }
+        $dbHits = get_option('ariasesu_db_infections', []);
+        if (is_array($dbHits) && $dbHits !== []) {
+            echo '<h3>' . esc_html__('Suspicious database records', 'aria-security-suite') . '</h3><ul>';
+            foreach ($dbHits as $hit) {
+                if (is_array($hit)) {
+                    echo '<li><code>' . esc_html((string) ($hit['type'] ?? 'record') . ' #' . (int) ($hit['id'] ?? 0)) . '</code></li>';
+                }
+            }
+            echo '</ul>';
+        }
+        $cloudVulns = get_option('ariasesu_vulnerable_plugins', []);
+        if (is_array($cloudVulns) && $cloudVulns !== []) {
+            echo '<h3>' . esc_html__('Cloud API vulnerable plugins', 'aria-security-suite') . '</h3><ul>';
+            foreach ($cloudVulns as $v) {
+                $label = is_array($v)
+                    ? ((string) ($v['slug'] ?? $v['name'] ?? 'plugin') . (! empty($v['version']) ? ' ' . (string) $v['version'] : ''))
+                    : (string) $v;
+                echo '<li><code>' . esc_html($label) . '</code></li>';
             }
             echo '</ul>';
         }

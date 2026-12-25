@@ -67,7 +67,15 @@ final class DashboardWidget
 
         echo '<ul class="ariasesu-dw-list">';
 
-        $wafStatus = Options::getFailMode() === 'closed' ? __('Strict', 'aria-security-suite') : __('Standard', 'aria-security-suite');
+        if (! Options::localWafEnabled() && ! Options::isConfigured()) {
+            $wafStatus = __('Disabled', 'aria-security-suite');
+        } elseif (Options::getWafMode() === 'monitor') {
+            $wafStatus = __('Monitor-Only', 'aria-security-suite');
+        } elseif (Options::isConfigured() && Options::getFailMode() === 'closed') {
+            $wafStatus = __('Strict', 'aria-security-suite');
+        } else {
+            $wafStatus = __('Active', 'aria-security-suite');
+        }
         echo '<li><span class="dashicons dashicons-shield"></span> <strong>' . esc_html__('Firewall (WAF):', 'aria-security-suite') . '</strong> ' . esc_html($wafStatus) . '</li>';
 
         $loginHidden = Options::hideLoginEnabled() ? __('Yes', 'aria-security-suite') : __('No', 'aria-security-suite');

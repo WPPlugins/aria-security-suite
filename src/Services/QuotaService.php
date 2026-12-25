@@ -28,7 +28,7 @@ final class QuotaService
         $client = new Client();
         $res = $client->get('/v1/quota');
         if ($res['ok'] && is_array($res['body'])) {
-            set_transient(self::CACHE_KEY, $res['body'], 5 * MINUTE_IN_SECONDS);
+            set_transient(self::CACHE_KEY, $res['body'], 25 * MINUTE_IN_SECONDS);
         }
     }
 

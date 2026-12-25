@@ -118,6 +118,9 @@ final class SettingsTransfer
         if (! is_array($decoded) || ! isset($decoded['settings']) || ! is_array($decoded['settings'])) {
             return ['ok' => false, 'imported' => 0, 'error' => 'invalid_json'];
         }
+        if (isset($decoded['schema']) && $decoded['schema'] !== 'aria-security-suite-settings-v1') {
+            return ['ok' => false, 'imported' => 0, 'error' => 'unsupported_schema'];
+        }
         $s = $decoded['settings'];
         $count = 0;
 
@@ -238,6 +241,17 @@ final class SettingsTransfer
         $applyBool('email_digest', [Options::class, 'setEmailDigestEnabled']);
         $applyInt('alert_cooldown', [Options::class, 'setAlertCooldown']);
         $applyBool('use_action_scheduler', [Options::class, 'setUseActionScheduler']);
+
+        if (function_exists('wp_next_scheduled')) {
+            \AriaSecuritySuite\Integrity\MalwareScanner::syncSchedule();
+            \AriaSecuritySuite\Integrity\VulnerabilityScanner::syncSchedule();
+            \AriaSecuritySuite\Reporting\EmailDigest::syncSchedule();
+            if (Options::useActionScheduler() && \AriaSecuritySuite\Performance\ActionSchedulerBridge::available()) {
+                \AriaSecuritySuite\Performance\ActionSchedulerBridge::ensureScheduled(true);
+            } else {
+                \AriaSecuritySuite\Performance\ActionSchedulerBridge::unscheduleAll(true);
+            }
+        }
 
         delete_transient('ariasesu_score_cache');
         RemoteLogger::log('settings_imported', 'notice', 'Aria settings imported from JSON', ['count' => $count]);

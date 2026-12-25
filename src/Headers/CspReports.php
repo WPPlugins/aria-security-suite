@@ -10,6 +10,7 @@ if (! defined('ABSPATH')) {
 
 use AriaSecuritySuite\Ids\RateLimiter;
 use AriaSecuritySuite\Ip\ClientIp;
+use AriaSecuritySuite\Settings\Options;
 
 /**
  * Local Content-Security-Policy violation report collector.
@@ -43,6 +44,9 @@ final class CspReports
 
     public static function ingest(\WP_REST_Request $request): \WP_REST_Response
     {
+        if (Options::getCspHeader() === '') {
+            return new \WP_REST_Response(null, 204);
+        }
         $ip = ClientIp::get();
         $bucket = 'csp_' . hash('sha256', $ip);
         if (RateLimiter::isLimited($bucket, 40)) {

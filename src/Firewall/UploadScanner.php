@@ -26,6 +26,7 @@ final class UploadScanner
     public static function register(): void
     {
         add_filter('wp_handle_upload_prefilter', [self::class, 'inspectUpload'], 5);
+        add_filter('wp_handle_sideload_prefilter', [self::class, 'inspectUpload'], 5);
     }
 
     /**
@@ -86,6 +87,16 @@ final class UploadScanner
         if (! is_string($sample) || $sample === '') {
             return null;
         }
+        $fileSize = @filesize($tmpPath);
+        $tail = '';
+        if (is_int($fileSize) && $fileSize > 524288) {
+            $tailOffset = max(524288, $fileSize - 131072);
+            $tailRead = @file_get_contents($tmpPath, false, null, $tailOffset, 131072);
+            if (is_string($tailRead)) {
+                $tail = $tailRead;
+            }
+        }
+        $scanBuf = $tail !== '' ? ($sample . "\n" . $tail) : $sample;
 
         // Verify actual MIME type via fileinfo when available.
         if (class_exists('\finfo')) {
@@ -106,19 +117,29 @@ final class UploadScanner
         }
 
         // Detect embedded PHP tags inside images, PDFs, or text files.
-        if (preg_match('/<\?(php|=)|\<\s*script[^>]+language\s*=\s*[\'"]?php/i', $sample)) {
+        if (preg_match('/<\?(php|=)|\<\s*script[^>]+language\s*=\s*[\'"]?php/i', $scanBuf)) {
             return 'embedded_php_tag';
         }
 
-        // Inspect SVG / XML uploads for XSS & XXE vectors.
+        // Inspect SVG / SVGZ / XML uploads for XSS & XXE vectors.
         $lastExt = count($parts) > 0 ? end($parts) : '';
-        if ($lastExt === 'svg' || $lastExt === 'svgz' || $lastExt === 'xml' || stripos($sample, '<svg') !== false) {
+        $svgText = $scanBuf;
+        if ($lastExt === 'svgz' && function_exists('gzdecode')) {
+            $decoded = @gzdecode($sample, 1048576);
+            if (is_string($decoded) && $decoded !== '') {
+                $svgText = $decoded;
+                if (preg_match('/<\?(php|=)/i', $svgText)) {
+                    return 'embedded_php_tag';
+                }
+            }
+        }
+        if ($lastExt === 'svg' || $lastExt === 'svgz' || $lastExt === 'xml' || stripos($svgText, '<svg') !== false) {
             if (
-                preg_match('/<\s*script\b/i', $sample)
-                || preg_match('/\bon[a-z]+\s*=/i', $sample)
-                || preg_match('/javascript\s*:/i', $sample)
-                || preg_match('/<\s*foreignObject\b/i', $sample)
-                || preg_match('/<!\s*ENTITY\b/i', $sample)
+                preg_match('/<\s*script\b/i', $svgText)
+                || preg_match('/\bon[a-z]+\s*=/i', $svgText)
+                || preg_match('/javascript\s*:/i', $svgText)
+                || preg_match('/<\s*foreignObject\b/i', $svgText)
+                || preg_match('/<!\s*ENTITY\b/i', $svgText)
             ) {
                 return 'unsafe_svg_xml';
             }

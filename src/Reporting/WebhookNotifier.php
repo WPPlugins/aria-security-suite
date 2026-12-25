@@ -34,7 +34,7 @@ final class WebhookNotifier
             $now = time();
             if (is_array($state) && isset($state['until']) && (int) $state['until'] > $now) {
                 $state['suppressed'] = (int) ($state['suppressed'] ?? 0) + 1;
-                set_transient($cdKey, $state, max(1, (int) $state['until'] - $now));
+                set_transient($cdKey, $state, max(60, ((int) $state['until'] - $now) + 60));
 
                 return;
             }

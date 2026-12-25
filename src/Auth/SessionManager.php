@@ -78,6 +78,9 @@ final class SessionManager
 
         $activeSessions = [];
         foreach ($userIds as $uid) {
+            if (! self::canManageUser($uid)) {
+                continue;
+            }
             $user = get_userdata($uid);
             if (! $user) {
                 continue;
@@ -118,6 +121,9 @@ final class SessionManager
         if ($targetHash === '' || $userId < 1) {
             return new WP_REST_Response(['error' => 'Missing token hash'], 400);
         }
+        if (! self::canManageUser($userId)) {
+            return new WP_REST_Response(['error' => 'Forbidden'], 403);
+        }
 
         $rawSessions = get_user_meta($userId, 'session_tokens', true);
         if (! is_array($rawSessions)) {
@@ -146,6 +152,21 @@ final class SessionManager
         }
 
         return new WP_REST_Response(['ok' => $destroyed], $destroyed ? 200 : 404);
+    }
+
+    private static function canManageUser(int $userId): bool
+    {
+        if ($userId === get_current_user_id()) {
+            return true;
+        }
+        if (! current_user_can('edit_user', $userId)) {
+            return false;
+        }
+        if (is_multisite() && ! is_super_admin() && ! is_user_member_of_blog($userId, get_current_blog_id())) {
+            return false;
+        }
+
+        return true;
     }
 
     private static function publicSessionId(int $userId, string $verifier): string

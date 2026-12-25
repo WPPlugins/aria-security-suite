@@ -24,20 +24,22 @@ final class RateLimiter
         return min($hits, self::maxHitsForRisk($riskScore));
     }
 
-    public static function hitRaw(string $bucket, int $riskScore = 0): int
+    public static function hitRaw(string $bucket, int $riskScore = 0, int $increment = 1): int
     {
         global $wpdb;
         $windowStart = (int) floor(time() / self::WINDOW) * self::WINDOW;
         $riskScore = max(0, min(100, $riskScore));
+        $increment = max(1, min(100, $increment));
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $wpdb->query(
             $wpdb->prepare(
-                'INSERT INTO %i (bucket, window_start, hits, risk_score) VALUES (%s, %d, 1, %d)
-                 ON DUPLICATE KEY UPDATE hits = hits + 1, risk_score = GREATEST(risk_score, VALUES(risk_score))',
+                'INSERT INTO %i (bucket, window_start, hits, risk_score) VALUES (%s, %d, %d, %d)
+                 ON DUPLICATE KEY UPDATE hits = hits + VALUES(hits), risk_score = GREATEST(risk_score, VALUES(risk_score))',
                 Tables::rate(),
                 $bucket,
                 $windowStart,
+                $increment,
                 $riskScore
             )
         );
@@ -70,14 +72,23 @@ final class RateLimiter
     {
         global $wpdb;
         $cutoff = time() - max(self::WINDOW, $maxAgeSeconds);
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        return (int) $wpdb->query(
-            $wpdb->prepare(
-                'DELETE FROM %i WHERE window_start < %d',
-                Tables::rate(),
-                $cutoff
-            )
-        );
+        $total = 0;
+        for ($i = 0; $i < 10; $i++) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            $deleted = (int) $wpdb->query(
+                $wpdb->prepare(
+                    'DELETE FROM %i WHERE window_start < %d LIMIT 5000',
+                    Tables::rate(),
+                    $cutoff
+                )
+            );
+            $total += $deleted;
+            if ($deleted < 5000) {
+                break;
+            }
+        }
+
+        return $total;
     }
 
     public static function isLimited(string $bucket, int $riskScore = 0): bool

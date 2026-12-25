@@ -27,9 +27,9 @@
     return window.btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
-  async function apiPost(path, body) {
+  async function apiPost(path, body, sendNonce) {
     var headers = { 'Content-Type': 'application/json' };
-    if (ariasesuWebAuthn.nonce) {
+    if (sendNonce !== false && ariasesuWebAuthn.nonce) {
       headers['X-WP-Nonce'] = ariasesuWebAuthn.nonce;
     }
     var res = await fetch(ariasesuWebAuthn.root + path, {
@@ -38,7 +38,19 @@
       headers: headers,
       body: JSON.stringify(body || {})
     });
-    return res.json();
+    var data = null;
+    try {
+      data = await res.json();
+    } catch (e) {
+      if (!res.ok) {
+        throw new Error('Request failed (HTTP ' + res.status + ').');
+      }
+      throw new Error('Invalid server response.');
+    }
+    if (!res.ok && data && !data.error && data.message) {
+      data.error = data.message;
+    }
+    return data;
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -58,15 +70,15 @@
             if (loginStatus) loginStatus.textContent = 'Waiting for authenticator…';
             var userInput = document.getElementById('user_login');
             var username = userInput ? userInput.value.trim() : '';
-            var opts = await apiPost('login/options', { username: username });
+            var opts = await apiPost('login/options', { username: username }, false);
             if (!opts || !opts.challenge) {
-              throw new Error((opts && opts.error) || 'Could not initialize passkey sign-in.');
+              throw new Error((opts && (opts.error || opts.message)) || 'Could not initialize passkey sign-in.');
             }
             var publicKey = {
               challenge: b64urlToBuf(opts.challenge),
               rpId: opts.rpId,
               timeout: opts.timeout || 60000,
-              userVerification: opts.userVerification || 'preferred'
+              userVerification: opts.userVerification || 'required'
             };
             if (Array.isArray(opts.allowCredentials) && opts.allowCredentials.length > 0) {
               publicKey.allowCredentials = opts.allowCredentials.map(function (c) {
@@ -83,7 +95,7 @@
               clientDataJSON: bufToB64url(cred.response.clientDataJSON),
               authenticatorData: bufToB64url(cred.response.authenticatorData),
               signature: bufToB64url(cred.response.signature)
-            });
+            }, false);
             if (verify && verify.ok && verify.redirect) {
               window.location.href = verify.redirect;
               return;
@@ -161,10 +173,14 @@
         var id = btn.getAttribute('data-id');
         if (!id) return;
         btn.disabled = true;
-        var res = await apiPost('credentials/delete', { id: id });
-        if (res && res.ok) {
-          window.location.reload();
-        } else {
+        try {
+          var res = await apiPost('credentials/delete', { id: id });
+          if (res && res.ok) {
+            window.location.reload();
+          } else {
+            btn.disabled = false;
+          }
+        } catch (err) {
           btn.disabled = false;
         }
       });

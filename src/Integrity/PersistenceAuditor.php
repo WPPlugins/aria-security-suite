@@ -41,15 +41,18 @@ final class PersistenceAuditor
     }
 
     /**
+     * @param bool $notify Whether to persist report and fire alerts (pass false for read-only GET/Ability reads).
      * @return array<string, mixed>
      */
-    public static function runAudit(): array
+    public static function runAudit(bool $notify = true): array
     {
         $current = self::collectSnapshot();
         $baseline = get_option(self::BASELINE_OPTION, null);
 
         if (! is_array($baseline)) {
-            update_option(self::BASELINE_OPTION, $current, false);
+            if ($notify) {
+                update_option(self::BASELINE_OPTION, $current, false);
+            }
             $baseline = $current;
         }
 
@@ -68,12 +71,22 @@ final class PersistenceAuditor
                 $changedMu[] = $file;
             }
         }
+        foreach ($baseMu as $file => $_hash) {
+            if (! isset($current['mu_plugins'][$file])) {
+                $changedMu[] = $file . ' (removed)';
+            }
+        }
 
         $changedDropins = [];
         $baseDropins = is_array($baseline['dropins'] ?? null) ? $baseline['dropins'] : [];
         foreach ($current['dropins'] as $file => $hash) {
             if (! isset($baseDropins[$file]) || ! hash_equals((string) $baseDropins[$file], (string) $hash)) {
                 $changedDropins[] = $file;
+            }
+        }
+        foreach ($baseDropins as $file => $_hash) {
+            if (! isset($current['dropins'][$file])) {
+                $changedDropins[] = $file . ' (removed)';
             }
         }
 
@@ -96,21 +109,24 @@ final class PersistenceAuditor
             'cron_count' => count($current['cron_hooks']),
             'new_cron_hooks' => $newCrons,
         ];
-        update_option(self::REPORT_OPTION, $report, false);
 
-        if ($rogueAdmins !== []) {
-            RemoteLogger::log('rogue_admin', 'critical', 'Unrecognized administrator account detected', [
-                'admins' => $rogueAdmins,
-            ]);
-            WebhookNotifier::maybeAlert('high', 'Unrecognized administrator account detected', [
-                'admins' => $rogueAdmins,
-            ]);
-        }
-        if ($changedMu !== [] || $changedDropins !== []) {
-            RemoteLogger::log('persistence_change', 'warning', 'MU-plugin or Drop-in change detected', [
-                'mu_plugins' => $changedMu,
-                'dropins' => $changedDropins,
-            ]);
+        if ($notify) {
+            update_option(self::REPORT_OPTION, $report, false);
+
+            if ($rogueAdmins !== []) {
+                RemoteLogger::log('rogue_admin', 'critical', 'Unrecognized administrator account detected', [
+                    'admins' => $rogueAdmins,
+                ]);
+                WebhookNotifier::maybeAlert('high', 'Unrecognized administrator account detected', [
+                    'admins' => $rogueAdmins,
+                ]);
+            }
+            if ($changedMu !== [] || $changedDropins !== []) {
+                RemoteLogger::log('persistence_change', 'warning', 'MU-plugin or Drop-in change detected', [
+                    'mu_plugins' => $changedMu,
+                    'dropins' => $changedDropins,
+                ]);
+            }
         }
 
         return $report;
@@ -135,9 +151,17 @@ final class PersistenceAuditor
     private static function collectSnapshot(): array
     {
         $admins = [];
-        $users = get_users(['role' => 'administrator', 'fields' => ['ID', 'user_login'], 'number' => 200]);
+        $users = get_users(['role' => 'administrator', 'fields' => ['ID', 'user_login'], 'number' => 500]);
         foreach ($users as $u) {
             $admins[(int) $u->ID] = (string) $u->user_login;
+        }
+        if (is_multisite() && function_exists('get_super_admins')) {
+            foreach ((array) get_super_admins() as $saLogin) {
+                $sa = get_user_by('login', (string) $saLogin);
+                if ($sa instanceof \WP_User) {
+                    $admins[(int) $sa->ID] = (string) $sa->user_login;
+                }
+            }
         }
 
         $muPlugins = [];

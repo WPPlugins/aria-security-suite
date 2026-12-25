@@ -23,6 +23,17 @@ final class ActionSchedulerBridge
     public static function ensureScheduled(bool $force = false): void
     {
         if (! self::available() || ! Options::useActionScheduler()) {
+            // If Action Scheduler was deactivated or disabled, ensure WP-Cron hooks are restored.
+            if ($force || ! get_transient('ariasesu_as_checked')) {
+                if (! wp_next_scheduled('ariasesu_cron_heartbeat')) {
+                    wp_schedule_event(time() + 60, 'ariasesu_15min', 'ariasesu_cron_heartbeat');
+                }
+                if (! wp_next_scheduled('ariasesu_cron_sync')) {
+                    wp_schedule_event(time() + 120, 'ariasesu_15min', 'ariasesu_cron_sync');
+                }
+                set_transient('ariasesu_as_checked', '1', HOUR_IN_SECONDS);
+            }
+
             return;
         }
         if (! $force && get_transient('ariasesu_as_checked')) {

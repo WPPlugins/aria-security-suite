@@ -8,6 +8,7 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
+use AriaSecuritySuite\Ids\BruteForceProtection;
 use AriaSecuritySuite\Ids\RateLimiter;
 use AriaSecuritySuite\Ip\ClientIp;
 use AriaSecuritySuite\Settings\Options;
@@ -192,7 +193,11 @@ final class PasswordlessLogin
             wp_die(esc_html__('User not found.', 'aria-security-suite'), esc_html__('Error', 'aria-security-suite'), ['response' => 404]);
         }
 
-        // Enforce administrator IP allowlist.
+        // Enforce global IP ban and administrator IP allowlist.
+        $banCheck = BruteForceProtection::checkGlobalBan(null, $user->user_login, '');
+        if ($banCheck instanceof \WP_Error) {
+            wp_die(esc_html($banCheck->get_error_message()), esc_html__('Forbidden', 'aria-security-suite'), ['response' => 403]);
+        }
         $ipCheck = TwoFactor::restrictAdminIp($user, $user->user_login, '');
         if ($ipCheck instanceof \WP_Error) {
             wp_die(esc_html($ipCheck->get_error_message()), esc_html__('Forbidden', 'aria-security-suite'), ['response' => 403]);

@@ -1,6 +1,6 @@
 {
   "name": "aria-security-suite/aria-security-suite",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "WordPress security plugin — Standalone suite & optional Enterprise API client",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",

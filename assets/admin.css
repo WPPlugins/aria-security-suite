@@ -209,10 +209,11 @@
 	color: #fff;
 	box-shadow: inset 0 0 0 6px rgba(255, 255, 255, 0.2);
 }
-.ariasesu-grade-a { background: #46b450; }
-.ariasesu-grade-b { background: #ffba00; }
-.ariasesu-grade-c { background: #f56e28; }
-.ariasesu-grade-d, .ariasesu-grade-f { background: #d63638; }
+.ariasesu-score-circle.ariasesu-grade-a { background: #46b450; }
+.ariasesu-score-circle.ariasesu-grade-b { background: #ffba00; }
+.ariasesu-score-circle.ariasesu-grade-c { background: #f56e28; }
+.ariasesu-score-circle.ariasesu-grade-d,
+.ariasesu-score-circle.ariasesu-grade-f { background: #d63638; }
 
 .ariasesu-score-details h3 {
 	margin: 0 0 0.5rem;
@@ -281,7 +282,16 @@
 	border-color: #2271b1;
 }
 .ariasesu-level-card input {
-	display: none;
+	position: absolute;
+	opacity: 0;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	pointer-events: none;
+}
+.ariasesu-level-card:focus-within {
+	outline: 2px solid #2271b1;
+	outline-offset: 2px;
 }
 .ariasesu-level-card input:checked + strong {
 	color: #2271b1;
